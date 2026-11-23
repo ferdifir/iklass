@@ -1,0 +1,46 @@
+const SESSION_KEY = 'iklass-network-session';
+
+export class ClassroomNetwork extends EventTarget {
+  constructor() { super(); this.ws = null; this.role = null; this.code = null; this.sessionToken = null; this.connected = false; this.retryTimer = null; }
+  emit(type, detail = {}) { this.dispatchEvent(new CustomEvent(type, { detail })); }
+  connect(action, data = {}) {
+    if (this.ws && this.ws.readyState < WebSocket.CLOSING) return;
+    this.action = action; this.actionData = data;
+    const wsUrl = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`;
+    const ws = this.ws = new WebSocket(wsUrl);
+    ws.addEventListener('open', () => {
+      if (action === 'resume') this.send('resume', { code: this.code, role: this.role, token: this.sessionToken });
+      else this.send(action, data);
+    });
+    ws.addEventListener('message', event => {
+      let message; try { message = JSON.parse(event.data); } catch { return; }
+      if (message.type === 'room_joined') {
+        this.role = message.role; this.code = message.code; this.sessionToken = message.token; this.connected = true;
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ role: this.role, code: this.code, token: this.sessionToken }));
+      } else if (message.type === 'room_closed') {
+        this.connected = false; localStorage.removeItem(SESSION_KEY); this.code = null; this.sessionToken = null;
+        this.ws = null; ws.close(); this.emit('room_closed'); return;
+      } else if (message.type === 'room_error') {
+        this.emit('error', { message: message.message });
+        if (this.action === 'resume') { this.code = null; this.sessionToken = null; localStorage.removeItem(SESSION_KEY); }
+        this.ws = null; ws.close(); return;
+      }
+      this.emit(message.type, message);
+    });
+    ws.addEventListener('close', () => {
+      if (this.ws === ws) this.ws = null;
+      this.connected = false; this.emit('disconnect');
+      if (this.code && this.sessionToken) this.retryTimer = setTimeout(() => this.connect('resume'), 1500);
+    });
+    ws.addEventListener('error', () => this.emit('error', { message: 'Koneksi ke server kelas gagal.' }));
+  }
+  createRoom() { this.connect('create_room'); }
+  joinRoom(code) { this.connect('join_room', { code }); }
+  resumeSaved() {
+    try { const saved = JSON.parse(localStorage.getItem(SESSION_KEY)); if (!saved) return false; Object.assign(this, { role: saved.role, code: saved.code, sessionToken: saved.token }); this.connect('resume'); return true; } catch { return false; }
+  }
+  send(type, data = {}) { if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type, ...data })); }
+  publishState(state) { if (this.role === 'teacher') this.send('teacher_state', { state }); }
+  publishBoard(data) { if (this.role === 'teacher') this.send('board_snapshot', { data }); }
+  close() { clearTimeout(this.retryTimer); this.ws?.close(); }
+}

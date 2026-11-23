@@ -1,0 +1,1 @@
+The articulated voxel avatar and voxel mesh modules in this directory are adapted from the user's sibling project at `~/develop/tma/geminisland/client/voxel/` so this app's production bundle remains self-contained.

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#dce8e2" />
+    <title>Ruang Kelas</title>
+  </head>
+  <body>
+    <main id="game" aria-label="Eksplorasi ruang kelas 3D">
+      <div id="scene"></div>
+      <section class="hud" aria-live="polite">
+        <div class="brand"><span class="brand-mark">RK</span><span>RUANG KELAS <small>EKSPERIMEN 01</small></span></div>
+        <div id="controls-label" class="controls"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>bergerak</span><i></i><kbd>SPACE</kbd><span>lompat</span><i></i><kbd>V</kbd><span>kamera CCTV</span><i></i><span>mouse untuk melihat</span></div>
+      </section>
+      <section id="start" class="start-screen">
+        <span class="eyebrow">SEKOLAH • RUANG 01</span>
+        <strong>Ruang kelas</strong>
+        <span id="lobby-status">Pilih peran untuk memulai sesi langsung</span>
+        <div class="lobby-actions">
+          <button id="create-class" class="lobby-button">Buat kelas sebagai guru</button>
+          <form id="join-class"><input id="class-code" aria-label="Kode kelas" placeholder="KODE KELAS" maxlength="6" autocomplete="off"><button class="lobby-button secondary">Gabung sebagai CCTV</button></form>
+        </div>
+      </section>
+      <div id="room-badge" class="room-badge" hidden></div>
+      <button id="hint" class="hint" type="button" hidden><kbd id="hint-key">E</kbd> <span id="hint-label">Buka papan tulis</span></button>
+      <button id="add-student" class="spawn-student-button" type="button" hidden>＋ Masukkan murid · 20</button>
+      <button id="view-toggle" class="view-toggle" type="button" aria-pressed="false" hidden>Kamera CCTV</button>
+      <div id="cctv-help" class="cctv-help" hidden>Seret untuk menggeser · scroll untuk zoom</div>
+      <div id="move-stick" class="move-stick" aria-label="Joystick bergerak" hidden>
+        <span class="stick-direction stick-up">⌃</span><span class="stick-direction stick-right">›</span>
+        <span class="stick-direction stick-down">⌄</span><span class="stick-direction stick-left">‹</span>
+        <span id="stick-knob" class="stick-knob"></span>
+      </div>
+      <button id="jump-button" class="jump-button" type="button" aria-label="Lompat" hidden>Lompat</button>
+      <section id="board-modal" class="board-modal" hidden aria-label="Papan tulis digital">
+        <div class="board-window">
+          <header><div><span class="eyebrow">RUANG KELAS</span><h1>Papan tulis</h1></div><button id="close-board" class="close-button" aria-label="Tutup papan tulis">×</button></header>
+          <div class="board-tools" role="toolbar" aria-label="Alat papan tulis">
+            <button class="swatch is-active" data-color="#f4f1df" aria-label="Kapur putih" title="Kapur putih"></button>
+            <button class="swatch yellow" data-color="#f2d477" aria-label="Kapur kuning" title="Kapur kuning"></button>
+            <button class="swatch coral" data-color="#e79a83" aria-label="Kapur merah muda" title="Kapur merah muda"></button>
+            <button class="swatch blue" data-color="#9ac9cc" aria-label="Kapur biru" title="Kapur biru"></button>
+            <span class="tool-divider"></span>
+            <button id="eraser" class="tool-button" aria-pressed="false">Penghapus</button>
+            <button id="clear-board" class="tool-button clear-tool">Bersihkan</button>
+          </div>
+          <canvas id="board-canvas" width="1200" height="620" aria-label="Area menggambar papan tulis"></canvas>
+          <footer><span>Gambar atau tulis dengan mouse atau sentuhan</span><span>Tersimpan otomatis</span></footer>
+        </div>
+      </section>
+      <section id="reader-modal" class="board-modal" hidden aria-label="Materi pelajaran kelas tujuh">
+        <div class="reader-window">
+          <header><div><span class="eyebrow">BUKU PELAJARAN · KELAS VII</span><h1 id="learning-title">Pilih mata pelajaran</h1></div><button id="close-reader" class="close-button" aria-label="Tutup buku">×</button></header>
+          <p id="learning-subtitle" class="learning-subtitle">Pilih pelajaran untuk mulai belajar.</p>
+          <div id="course-catalog" class="course-catalog" aria-label="Mata pelajaran kelas tujuh"></div>
+          <section id="lesson-view" class="lesson-view" hidden>
+            <div id="lesson-pages" class="lesson-pages" aria-live="polite">
+              <article id="lesson-intro" class="lesson-page"></article>
+              <article id="lesson-concepts" class="lesson-page"></article>
+              <article id="lesson-example" class="lesson-page"></article>
+              <article id="lesson-summary-page" class="lesson-page"></article>
+              <section id="activity-page" class="lesson-page activity-panel" aria-labelledby="activity-title">
+              <div class="activity-heading"><span class="activity-mark">LATIHAN</span><h2 id="activity-title">Latihan penerapan</h2></div>
+              <div id="lesson-activity" class="lesson-activity"></div>
+              <div id="activity-feedback" class="activity-feedback" aria-live="polite" hidden></div>
+              </section>
+            </div>
+            <footer class="reader-footer lesson-footer">
+              <button id="back-to-courses" class="tool-button">Daftar pelajaran</button>
+              <div class="book-navigation"><button id="lesson-previous" class="tool-button" aria-label="Halaman sebelumnya">←</button><span id="lesson-page-count" aria-live="polite">1 / 5</span><button id="lesson-next" class="tool-button" aria-label="Halaman berikutnya">→</button></div>
+              <span id="lesson-status">Belum selesai</span>
+            </footer>
+          </section>
+        </div>
+      </section>
+      <div id="crosshair" aria-hidden="true"><span></span></div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
