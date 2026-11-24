@@ -102,6 +102,7 @@ button { font: inherit; }
   font: 11px 'DM Sans', sans-serif;
   cursor: pointer;
 }
+.presentation-panel-toggle { display: none; }
 .presentation-upload { white-space: nowrap; }
 .presentation-upload svg, .presentation-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .presentation-toggle svg path { fill: currentColor; stroke: none; }
@@ -547,10 +548,27 @@ body.playing #crosshair { display: block; }
   .room-badge[data-role="player"], .room-badge[data-role="cctv"] { display: none; }
   .room-badge { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
   .presentation-controls {
+    top: max(116px, calc(env(safe-area-inset-top) + 104px));
     right: max(12px, env(safe-area-inset-right));
-    bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px));
+    bottom: auto;
     max-width: calc(100vw - 24px);
   }
+  .presentation-controls[data-collapsed="true"]:not([hidden]) {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    max-width: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .presentation-controls[data-collapsed="true"] > :not(.presentation-panel-toggle) { display: none !important; }
+  .presentation-panel-toggle { display: grid; width: 44px; min-width: 44px !important; height: 44px; min-height: 44px; place-items: center; padding: 0 !important; border-radius: 50% !important; }
+  .presentation-panel-toggle svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .presentation-controls button, .presentation-upload { min-width: 44px; height: 44px; min-height: 44px; }
   .presentation-controls .presentation-toggle { min-width: 44px; }
   .view-toggle {

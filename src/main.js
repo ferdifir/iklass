@@ -498,12 +498,25 @@ const playerNameInput = document.querySelector('#player-name');
 const modal = document.querySelector('#board-modal');
 const readerModal = document.querySelector('#reader-modal');
 const presentationControls = document.querySelector('#presentation-controls');
+const presentationPanelToggle = document.querySelector('#presentation-panel-toggle');
 const presentationFile = document.querySelector('#presentation-file');
 const presentationPrevious = document.querySelector('#presentation-previous');
 const presentationNext = document.querySelector('#presentation-next');
 const presentationPage = document.querySelector('#presentation-page');
 const presentationToggle = document.querySelector('#presentation-toggle');
 const presentationStatus = document.querySelector('#presentation-status');
+function setPresentationPanelExpanded(expanded) {
+  presentationControls.dataset.collapsed = String(!expanded);
+  presentationPanelToggle.setAttribute('aria-expanded', String(expanded));
+  const label = expanded ? 'Tutup kontrol presentasi' : 'Buka kontrol presentasi';
+  presentationPanelToggle.setAttribute('aria-label', label);
+  presentationPanelToggle.title = label;
+  presentationPanelToggle.innerHTML = expanded
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8m-4-4v4m-2-13 5 2.5-5 2.5z"/></svg>';
+}
+setPresentationPanelExpanded(!touchControls);
+presentationPanelToggle.addEventListener('click', () => setPresentationPanelExpanded(presentationControls.dataset.collapsed === 'true'));
 function toggleSurfaceFocus() {
   if (focusedSurfaceKind) {
     focusedSurfaceKind = null;
@@ -531,8 +544,10 @@ function drawContainedImage(context, canvas, image, background = '#f4f1e8') {
 }
 function updatePresentationControls() {
   const teacherAtDesk = networkRole === 'teacher' && isSeated && seatedChair === teacherSeat;
-  presentationControls.hidden = !gameStarted || cctvMode || !teacherAtDesk || !modal.hidden || !readerModal.hidden;
   const hasDeck = !!presentationState;
+  const teacherOnPlatform = networkRole === 'teacher' && !isSeated && camera.position.z <= TEACHING_PLATFORM_END_Z;
+  const canControlPresentation = teacherAtDesk || (hasDeck && teacherOnPlatform);
+  presentationControls.hidden = !gameStarted || cctvMode || !canControlPresentation || !modal.hidden || !readerModal.hidden;
   presentationPrevious.disabled = !hasDeck || !presentationState.active || presentationState.page <= 1;
   presentationNext.disabled = !hasDeck || !presentationState.active || presentationState.page >= presentationState.pageCount;
   presentationToggle.disabled = !hasDeck;
@@ -653,6 +668,7 @@ presentationFile.addEventListener('change', async () => {
     presentationStatus.textContent = 'Mengunggah…';
     await network.uploadPresentation(file, pageCount);
     presentationError = '';
+    if (touchControls) setPresentationPanelExpanded(false);
   } catch (error) {
     presentationError = error?.message || 'PDF gagal dibuka.';
     updatePresentationControls();
@@ -664,6 +680,7 @@ presentationToggle.addEventListener('click', () => network.controlPresentation(p
 network.addEventListener('presentation_state', event => applyPresentationState(event.detail.presentation));
 let gameStarted = false;
 let cctvMode = false;
+let lastPresentationContext = null;
 let savedPlayerCamera = null;
 let savedPlayerYaw = 0;
 let savedPlayerPitch = 0;
@@ -1429,6 +1446,12 @@ function animate(now) {
     if (canWalkTo(camera.position.x, nextZ)) camera.position.z = nextZ;
   }
   if (!cctvMode) updateJump(clock.elapsedTime);
+  const presentationContext = `${networkRole}:${cctvMode}:${isSeated && seatedChair === teacherSeat}:${camera.position.z <= TEACHING_PLATFORM_END_Z}:${modal.hidden}:${readerModal.hidden}`;
+  if (presentationContext !== lastPresentationContext) {
+    if (touchControls && lastPresentationContext !== null) setPresentationPanelExpanded(false);
+    lastPresentationContext = presentationContext;
+    updatePresentationControls();
+  }
   const actorPosition = cctvMode && savedPlayerCamera ? savedPlayerCamera : camera.position;
   const actorYaw = cctvMode ? savedPlayerYaw : yaw;
   const actorPitch = cctvMode ? savedPlayerPitch : pitch;
