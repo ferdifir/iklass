@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { resolve, extname } from 'node:path';
 import { canWalkTo, CLASSROOM_REAR_Z, findSeatPosition, SEATED_AVATAR_ROOT_Y, studentSeats, TEACHER_SEATED_AVATAR_ROOT_Y } from './src/classroom/furniture_collision.js';
 import { MAX_CHAT_LENGTH } from './src/network/chat_constants.js';
+import { SessionStore } from './session_store.js';
 
 const isDev = process.env.NODE_ENV !== 'production';
 const root = process.cwd();
@@ -79,6 +80,12 @@ const server = certPath
   : createHttpServer(requestHandler);
 const wss = new WebSocketServer({ noServer: true, maxPayload: 1_500_000 });
 const rooms = new Map();
+const sessionStore = new SessionStore(process.env.DATABASE_PATH || resolve(root, 'data/classroom.sqlite'));
+const configuredPlayerSessionTtl = Number(process.env.PLAYER_SESSION_TTL_MS);
+const PLAYER_SESSION_TTL_MS = Number.isFinite(configuredPlayerSessionTtl) && configuredPlayerSessionTtl > 0
+  ? configuredPlayerSessionTtl
+  : 30 * 60 * 1000;
+const TEACHER_RECONNECT_GRACE_MS = 30_000;
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const code = () => Array.from(randomBytes(6), b => alphabet[b % alphabet.length]).join('');
 const token = () => randomBytes(24).toString('hex');
@@ -128,7 +135,7 @@ function broadcast(room, type, data = {}, excluded = null) {
   for (const ws of clients) if (ws && ws !== excluded) send(ws, type, data);
 }
 function availableSeat(room) {
-  const occupied = new Set((room.state?.classroom?.students || []).map(student => `${student.seat?.x},${student.seat?.z}`));
+  const occupied = new Set();
   for (const player of room.players.values()) occupied.add(`${player.seat.x},${player.seat.z}`);
   return studentSeats.find(seat => !occupied.has(`${seat.x},${seat.z}`)) || null;
 }
@@ -248,22 +255,66 @@ function leave(slot) {
   slot.ws = null;
   if (role === 'player') broadcast(room, 'player_presence', { playerId: slot.token, connected: false });
   if (slot.timer) clearTimeout(slot.timer);
-  slot.timer = setTimeout(() => {
-    if (roomSlot(room, role, slot.token) !== slot) return;
-    if (role === 'teacher') {
-      broadcast(room, 'room_closed');
-      for (const peer of [...room.players.values(), ...room.viewers.values()]) if (peer.timer) clearTimeout(peer.timer);
-      rooms.delete(room.code);
-    } else if (role === 'player') {
-      room.players.delete(slot.token);
-      broadcast(room, 'player_left', { playerId: slot.token, seat: slot.seat });
-      if (room.teacher?.ws) send(room.teacher.ws, 'peer_presence', { peers: presence(room) });
-    } else {
-      room.viewers.delete(slot.token);
-      if (room.teacher?.ws) send(room.teacher.ws, 'peer_presence', { peers: presence(room) });
-    }
-  }, 30_000);
+  if (role === 'teacher') scheduleTeacherClose(room, TEACHER_RECONNECT_GRACE_MS);
+  else {
+    const expiresAt = Date.now() + PLAYER_SESSION_TTL_MS;
+    sessionStore.setParticipantExpiry(slot, expiresAt);
+    scheduleParticipantCleanup(slot, PLAYER_SESSION_TTL_MS);
+  }
   if (room.teacher?.ws) send(room.teacher.ws, 'peer_presence', { peers: presence(room) });
+}
+function closeRoom(room) {
+  if (rooms.get(room.code) !== room) return;
+  broadcast(room, 'room_closed');
+  for (const peer of [...room.players.values(), ...room.viewers.values()]) if (peer.timer) clearTimeout(peer.timer);
+  if (room.teacher?.timer) clearTimeout(room.teacher.timer);
+  rooms.delete(room.code);
+  sessionStore.removeRoom(room);
+}
+function scheduleTeacherClose(room, delay) {
+  if (room.teacher?.timer) clearTimeout(room.teacher.timer);
+  const teacher = room.teacher;
+  if (!teacher) return;
+  teacher.timer = setTimeout(() => {
+    if (room.teacher !== teacher || teacher.ws) return;
+    closeRoom(room);
+  }, delay);
+}
+function scheduleParticipantCleanup(slot, delay) {
+  if (slot.timer) clearTimeout(slot.timer);
+  slot.timer = setTimeout(() => {
+    if (roomSlot(slot.room, slot.role, slot.token) !== slot || slot.ws) return;
+    if (slot.role === 'player') {
+      slot.room.players.delete(slot.token);
+      broadcast(slot.room, 'player_left', { playerId: slot.token, seat: slot.seat });
+      if (slot.room.teacher?.ws) send(slot.room.teacher.ws, 'peer_presence', { peers: presence(slot.room) });
+    } else {
+      slot.room.viewers.delete(slot.token);
+      if (slot.room.teacher?.ws) send(slot.room.teacher.ws, 'peer_presence', { peers: presence(slot.room) });
+    }
+    sessionStore.removeParticipant(slot);
+  }, delay);
+}
+function restoreRooms() {
+  const now = Date.now();
+  for (const saved of sessionStore.restore(now, PLAYER_SESSION_TTL_MS)) {
+    const room = {
+      code: saved.code, teacher: null, players: new Map(), viewers: new Map(), state: null,
+      curtains: saved.curtains, boardStrokes: [], activeBoardStrokes: new Map(), presentation: null,
+    };
+    room.teacher = { room, role: 'teacher', token: saved.teacherToken, ws: null, timer: null };
+    rooms.set(room.code, room);
+    for (const participant of saved.participants) {
+      const slot = {
+        ...participant, room, ws: null, timer: null,
+        pose: participant.role === 'player' ? { x: 0, y: 0, z: 6.15, yaw: 0, pitch: 0, anim: 'entering' } : undefined,
+      };
+      if (slot.role === 'player') room.players.set(slot.token, slot);
+      else room.viewers.set(slot.token, slot);
+      scheduleParticipantCleanup(slot, Math.max(0, slot.expiresAt - now));
+    }
+    scheduleTeacherClose(room, TEACHER_RECONNECT_GRACE_MS);
+  }
 }
 function connect(ws, msg) {
   const fail = message => send(ws, 'room_error', { message });
@@ -273,6 +324,7 @@ function connect(ws, msg) {
     rooms.set(roomCode, room);
     const slot = { room, role: 'teacher', token: token(), ws };
     room.teacher = slot; ws.slot = slot;
+    sessionStore.createRoom(room);
     sendRoomJoined(ws, slot);
     return;
   }
@@ -292,6 +344,7 @@ function connect(ws, msg) {
       room.players.set(joined.token, joined);
     } else room.viewers.set(joined.token, joined);
     ws.slot = joined;
+    sessionStore.saveParticipant(joined);
     sendRoomJoined(ws, joined);
     if (role === 'player') broadcast(room, 'player_joined', { player: playerData(joined) }, ws);
     broadcast(room, 'audio_peer_joined', { peer: audioPeerData(joined) }, ws);
@@ -302,7 +355,12 @@ function connect(ws, msg) {
     const room = rooms.get(String(msg.code || '').toUpperCase());
     const slot = room && roomSlot(room, msg.role, msg.token);
     if (!slot || slot.token !== msg.token || slot.ws) return fail('Sesi tidak dapat dilanjutkan.');
-    clearTimeout(slot.timer); slot.timer = null; slot.ws = ws; ws.slot = slot;
+    clearTimeout(slot.timer); slot.timer = null;
+    if (slot.role === 'teacher') {
+      clearTimeout(room.teacher.timer);
+      room.teacher.timer = null;
+    } else sessionStore.setParticipantExpiry(slot, null);
+    slot.ws = ws; ws.slot = slot;
     sendRoomJoined(ws, slot);
     if (slot.role === 'player') {
       broadcast(room, 'player_presence', { playerId: slot.token, connected: true }, ws);
@@ -321,12 +379,16 @@ function connect(ws, msg) {
   }
   if (msg.type === 'player_state') {
     if (slot.role !== 'player') return fail('Hanya pemain yang dapat mengirim gerakan karakter.');
+    const previousSeat = JSON.stringify(slot.seat);
+    const previousName = slot.name;
+    const previousAppearance = JSON.stringify(slot.appearance);
     slot.pose = cleanPose(msg.pose, slot.pose, slot.assignedSeat || slot.seat);
     slot.seat = slot.pose.anim === 'sit'
       ? studentSeats.find(seat => seat.x === slot.pose.x && seat.z === slot.pose.z)
       : slot.assignedSeat || slot.seat;
     if (typeof msg.name === 'string') slot.name = msg.name.replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 24) || slot.name;
     if (msg.appearance && typeof msg.appearance === 'object') slot.appearance = msg.appearance;
+    if (previousSeat !== JSON.stringify(slot.seat) || previousName !== slot.name || previousAppearance !== JSON.stringify(slot.appearance)) sessionStore.saveParticipant(slot);
     broadcast(slot.room, 'player_state', { player: playerData(slot) }, ws);
     return;
   }
@@ -334,6 +396,7 @@ function connect(ws, msg) {
     if (!['teacher', 'player'].includes(slot.role)) return;
     if (!Number.isInteger(msg.index) || msg.index < 0 || msg.index >= slot.room.curtains.length) return;
     const open = slot.room.curtains[msg.index] = !slot.room.curtains[msg.index];
+    sessionStore.saveCurtains(slot.room);
     broadcast(slot.room, 'curtain_state', { index: msg.index, open });
     return;
   }
@@ -382,6 +445,7 @@ function connect(ws, msg) {
     handleBoardOperation(slot.room, slot, ws, msg.operation);
   }
 }
+restoreRooms();
 wss.on('connection', ws => {
   ws.on('message', raw => { try { connect(ws, JSON.parse(raw)); } catch { send(ws, 'room_error', { message: 'Pesan tidak valid.' }); } });
   ws.on('close', () => leave(ws.slot));
@@ -392,4 +456,4 @@ server.on('upgrade', (req, socket, head) => {
 });
 const port = Number(process.env.PORT || 5173);
 server.listen(port, '0.0.0.0', () => console.log(`Ruang Kelas ${isDev ? 'dev' : 'server'} listening on ${certPath ? 'https' : 'http'} :${port}`));
-process.on('SIGTERM', async () => { server.close(); await vite?.close(); process.exit(0); });
+process.on('SIGTERM', async () => { server.close(); await vite?.close(); sessionStore.close(); process.exit(0); });

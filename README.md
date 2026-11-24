@@ -1,6 +1,6 @@
 # Ruang Kelas
 
-Prototipe ruang kelas 3D dengan multiplayer. Guru membuat kelas dan membagikan kode enam karakter. Pemain bergabung menggunakan kode dan nama opsional; selama kursi masih tersedia, mereka masuk sebagai avatar murid yang dapat bergerak. Murid acak dari guru dan pemain berbagi kapasitas 20 kursi. Jika penuh, pemain bergabung sebagai penonton CCTV. Gerakan guru dan pemain murid terhalang meja dan kursi; murid NPC memakai jalur masuk scripted. CCTV juga dapat bergabung langsung. Keadaan guru, pemain, murid, pintu, chat, dan papan tulis dikirim melalui WebSocket. Data sesi disimpan sementara di memori server dan koneksi yang terputus ditahan selama 30 detik untuk reconnect. Buku membuka katalog materi kelas VII dengan aktivitas interaktif. Guru dan murid pemain dapat menulis di satu papan bersama saat berdiri dekat dan menghadap ke papan.
+Prototipe ruang kelas 3D dengan multiplayer. Guru membuat kelas dan membagikan kode enam karakter. Pemain bergabung menggunakan kode dan nama opsional; selama kursi masih tersedia, mereka masuk sebagai avatar murid yang dapat bergerak, berjalan lewat pintu, dan memakai satu dari 20 kursi. Jika kursi penuh, pemain bergabung sebagai penonton CCTV. Gerakan guru dan pemain terhalang meja dan kursi. CCTV juga dapat bergabung langsung. Gerakan real-time dikirim melalui WebSocket dan tetap di memori server. Kode kelas, token sesi, nama, tampilan, kursi, dan hordeng disimpan di SQLite (`data/classroom.sqlite`), sehingga sesi player/CCTV dapat disambung kembali hingga 30 menit setelah koneksi putus. Kelas ditutup jika guru tidak tersambung kembali dalam 30 detik. Pose live, coretan papan, dan PDF belum dipulihkan setelah proses server dimulai ulang. Buku membuka katalog materi kelas VII dengan aktivitas interaktif. Guru dan murid pemain dapat menulis di satu papan bersama saat berdiri dekat dan menghadap ke papan.
 
 ## Menjalankan
 
@@ -8,6 +8,8 @@ Prototipe ruang kelas 3D dengan multiplayer. Guru membuat kelas dan membagikan k
 npm install
 npm run dev
 ```
+
+Memerlukan Node.js 22.13 atau lebih baru. Lokasi database dapat diubah dengan `DATABASE_PATH`, dan masa pemulihan sesi player/CCTV dengan `PLAYER_SESSION_TTL_MS` (default 30 menit).
 
 Buka alamat lokal. Buat kelas sebagai guru di satu browser, lalu masukkan kode kelas di perangkat lain. Pemain masuk sebagai murid selama kursi tersedia, atau otomatis menjadi penonton CCTV jika kelas penuh. Jalankan server pada alamat yang dapat dijangkau perangkat lain saat menguji jaringan lokal.
 
