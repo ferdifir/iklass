@@ -11,6 +11,7 @@
     "start": "NODE_ENV=production node server.js"
   },
   "dependencies": {
+    "pdfjs-dist": "^6.5.438",
     "three": "^0.186.0",
     "ws": "^8.23.0"
   },

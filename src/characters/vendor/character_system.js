@@ -1328,6 +1328,7 @@ function createNameplateSprite(rawName) {
   sprite.center.set(0.5, 0.0);
   sprite.raycast = () => {};
 
+  let isOnline = true;
   function renderLabel(nameStr) {
     const clean = sanitizeName(nameStr);
     const label = clean || "Explorer";
@@ -1362,7 +1363,7 @@ function createNameplateSprite(rawName) {
     const dotY = pillY + pillH * 0.5;
     ctx.beginPath();
     ctx.arc(dotX, dotY, 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = "#3fb963";
+    ctx.fillStyle = isOnline ? "#3fb963" : "#d85454";
     ctx.fill();
 
     ctx.font = labelFont;
@@ -1394,6 +1395,12 @@ function createNameplateSprite(rawName) {
     if (key === currentRendered) return;
     currentRendered = key;
     renderLabel(key);
+  };
+  sprite.userData.setStatus = (online) => {
+    const nextStatus = Boolean(online);
+    if (nextStatus === isOnline) return;
+    isOnline = nextStatus;
+    renderLabel(currentRendered ?? rawName);
   };
   sprite.userData.dispose = () => {
     if (tex) {
@@ -1586,6 +1593,7 @@ export class RemotePlayerManager {
         id,
         scale,
         name: cleanName,
+        online: peerData.connected !== false,
         appearance: cleanApp,
         rig,
         nameplate,
@@ -1620,9 +1628,11 @@ export class RemotePlayerManager {
       rig.root.position.set(tx, ty, tz);
       this.group.add(rig.root);
       this.peers.set(id, peer);
+      nameplate?.userData?.setStatus?.(peer.online);
       return peer;
     }
 
+    if (typeof peerData.connected === "boolean") this.setPeerOnline(id, peerData.connected);
     if (peerData.appearance || typeof peerData.name === "string") {
       this.updatePeerProfile(id, cleanName, cleanApp);
     }
@@ -1712,6 +1722,14 @@ export class RemotePlayerManager {
     if (!peer?.voiceIndicator) return;
     peer.voiceIndicator.visible = !!speaking;
     peer.voiceSpeaking = !!speaking;
+  }
+
+  setPeerOnline(idOrObj, online) {
+    const id = String(idOrObj && typeof idOrObj === "object" ? idOrObj.id : idOrObj || "");
+    const peer = this.peers.get(id);
+    if (!peer) return;
+    peer.online = Boolean(online);
+    peer.nameplate?.userData?.setStatus?.(peer.online);
   }
 
   setPeerChatMessage(idOrObj, message, time = 0, duration = 5.5) {

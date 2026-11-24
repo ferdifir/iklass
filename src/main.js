@@ -1,13 +1,24 @@
 import * as THREE from 'three';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import './style.css';
 import { createLearningExperience } from './learning/learning.js';
 import { createClassroomStudents } from './classroom/classroom_students.js';
 import { createOutdoorView } from './classroom/outdoor_view.js';
+import { createClassroomCurtains } from './classroom/classroom_curtains.js';
 import { canWalkTo, CLASSROOM_AVATAR_SCALE, CLASSROOM_REAR_Z, findSeatExitPosition, SEATED_AVATAR_ROOT_Y, STUDENT_ROW_OFFSET, TEACHER_SEATED_AVATAR_ROOT_Y, TEACHING_PLATFORM_END_Z, TEACHING_PLATFORM_HEIGHT, TEACHING_RAMP_END_Z, studentSeats } from './classroom/furniture_collision.js';
 import { ClassroomNetwork } from './network/classroom_network.js';
 import { ClassroomAudio } from './network/classroom_audio.js';
 import { buildCharacterAvatarRig, createCharacterNameplate, createChatBubble, createVoiceIndicator, RemotePlayerManager, randomizeAppearance, sanitizeAppearance } from './characters/vendor/character_system.js';
 import { CHAT_BUBBLE_DURATION, MAX_CHAT_LENGTH } from './network/chat_constants.js';
+
+let pdfjsLibPromise;
+function getPdfJs() {
+  if (!pdfjsLibPromise) pdfjsLibPromise = import('pdfjs-dist').then(pdfjsLib => {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+    return pdfjsLib;
+  });
+  return pdfjsLibPromise;
+}
 
 const touchControls = window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || innerWidth <= 760;
 const host = document.querySelector('#scene');
@@ -56,6 +67,10 @@ const mats = {
   brass: new THREE.MeshLambertMaterial({ color: '#c59a55' }),
   lampHousing: new THREE.MeshLambertMaterial({ color: '#d5d8cb' }),
   lampPanel: new THREE.MeshBasicMaterial({ color: '#f7f0d5' }),
+  monitorBezel: new THREE.MeshLambertMaterial({ color: '#34423d' }),
+  monitorDisplay: new THREE.MeshBasicMaterial({ color: '#9bbdb0' }),
+  keyboard: new THREE.MeshLambertMaterial({ color: '#394944' }),
+  keycap: new THREE.MeshLambertMaterial({ color: '#c8cbbd' }),
 };
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
 const addBox = (name, x, y, z, sx, sy, sz, material, interactive = false) => {
@@ -106,11 +121,14 @@ for (const x of [-2.8, 2.8]) {
 }
 
 // Windows along the left side.
-for (let z = -4.5; z <= 6; z += 3.5) {
-  addBox('window', -5.86, 2.65, z, 0.04, 1.65, 2.35, mats.glass);
+const windowCenters = [-4.5, -1, 2.5, 6];
+const windows = [];
+for (const z of windowCenters) {
+  windows.push(addBox('window', -5.86, 2.65, z, 0.04, 1.65, 2.35, mats.glass));
   addBox('window sill', -5.72, 1.78, z, 0.36, 0.1, 2.5, mats.trim);
   addBox('window divider', -5.81, 2.65, z, 0.12, 1.75, 0.07, mats.trim);
 }
+const classroomCurtains = createClassroomCurtains(scene, windowCenters);
 const outdoorView = createOutdoorView(scene);
 
 // The split front wall leaves a proper single-door opening instead of a wide gap.
@@ -145,14 +163,21 @@ addBox('board frame', 0, 2.62, -6.78, 5.9, 2.05, 0.16, mats.wood);
 const board = addBox('whiteboard', 0, 2.62, -6.66, 5.55, 1.72, 0.05, mats.board, true);
 // Projection screens flank the central writing board.
 const screenFrameMaterial = new THREE.MeshLambertMaterial({ color: '#9d8060' });
-const screenMaterial = new THREE.MeshLambertMaterial({ color: '#eee9d8', emissive: '#39372c', emissiveIntensity: 0.35 });
-const slideMaterial = new THREE.MeshBasicMaterial({ color: '#b7c9bc' });
+const screenMaterial = new THREE.MeshBasicMaterial({ color: '#eee9d8' });
 const screenCenters = [-4.25, 4.25];
+const projectorScreens = [];
+const projectorCanvas = document.createElement('canvas');
+projectorCanvas.width = 1660;
+projectorCanvas.height = 1300;
+const projectorContext = projectorCanvas.getContext('2d', { alpha: false });
+projectorContext.fillStyle = '#eee9d8';
+projectorContext.fillRect(0, 0, projectorCanvas.width, projectorCanvas.height);
+const projectorTexture = new THREE.CanvasTexture(projectorCanvas);
+projectorTexture.colorSpace = THREE.SRGBColorSpace;
+projectorTexture.minFilter = THREE.LinearFilter;
 for (const x of screenCenters) {
   addBox('projector screen frame', x, 2.62, -6.72, 1.82, 1.46, 0.12, screenFrameMaterial);
-  addBox('projector screen', x, 2.62, -6.645, 1.66, 1.3, 0.025, screenMaterial);
-  addBox('projected slide heading', x - 0.34, 3.02, -6.625, 0.72, 0.055, 0.012, slideMaterial);
-  addBox('projected slide diagram', x + 0.18, 2.52, -6.625, 0.82, 0.42, 0.012, slideMaterial);
+  projectorScreens.push(addBox('projector screen', x, 2.62, -6.645, 1.66, 1.3, 0.025, screenMaterial));
 }
 function addProjectionBeam(sourceX, targetX) {
   const source = new THREE.Vector3(sourceX, 4.02, -2.72);
@@ -170,7 +195,9 @@ function addProjectionBeam(sourceX, targetX) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: '#f4ecc5', transparent: true, opacity: 0.085, side: THREE.DoubleSide, depthWrite: false })));
+  const beam = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: '#f4ecc5', transparent: true, opacity: 0.085, side: THREE.DoubleSide, depthWrite: false }));
+  beam.raycast = () => {};
+  scene.add(beam);
 }
 for (let i = 0; i < screenCenters.length; i += 1) {
   const x = screenCenters[i];
@@ -183,9 +210,83 @@ for (let i = 0; i < screenCenters.length; i += 1) {
   addProjectionBeam(projectorX, x);
 }
 // The teacher's station sits to the right of the board when viewed from the class.
-const studentChairs = [{ x: 4.9, z: -5.75, yaw: Math.PI }];
+const teacherSeat = { x: 4.9, z: -5.75, yaw: Math.PI };
+const studentChairs = [teacherSeat];
 addBox('teacher desk top', 4.9, 0.92 + TEACHING_PLATFORM_HEIGHT, -4.7, 1.5, 0.15, 0.85, mats.woodLight);
 for (const x of [4.3, 5.5]) for (const z of [-5, -4.4]) addBox('teacher desk leg', x, 0.43 + TEACHING_PLATFORM_HEIGHT, z, 0.09, 0.85, 0.09, mats.metal);
+const monitorCanvas = document.createElement('canvas');
+monitorCanvas.width = 960;
+monitorCanvas.height = 540;
+const monitorContext = monitorCanvas.getContext('2d', { alpha: false });
+const monitorTexture = new THREE.CanvasTexture(monitorCanvas);
+monitorTexture.colorSpace = THREE.SRGBColorSpace;
+monitorTexture.minFilter = THREE.LinearFilter;
+const monitorScreenMaterial = new THREE.MeshBasicMaterial({ map: monitorTexture });
+function paintMonitorWallpaper() {
+  const w = monitorCanvas.width;
+  const h = monitorCanvas.height;
+  const sky = monitorContext.createLinearGradient(0, 0, w, h);
+  sky.addColorStop(0, '#9eb9a7');
+  sky.addColorStop(0.55, '#76988d');
+  sky.addColorStop(1, '#435f5b');
+  monitorContext.fillStyle = sky;
+  monitorContext.fillRect(0, 0, w, h);
+  monitorContext.fillStyle = '#ead9a8';
+  monitorContext.beginPath();
+  monitorContext.arc(720, 170, 76, 0, Math.PI * 2);
+  monitorContext.fill();
+  monitorContext.fillStyle = '#739184';
+  monitorContext.beginPath();
+  monitorContext.moveTo(0, 350); monitorContext.lineTo(155, 205); monitorContext.lineTo(300, 350);
+  monitorContext.lineTo(470, 175); monitorContext.lineTo(700, 365); monitorContext.lineTo(845, 230);
+  monitorContext.lineTo(w, 355); monitorContext.lineTo(w, h); monitorContext.lineTo(0, h); monitorContext.closePath();
+  monitorContext.fill();
+  monitorContext.fillStyle = '#496e68';
+  monitorContext.beginPath();
+  monitorContext.moveTo(0, 405); monitorContext.lineTo(210, 285); monitorContext.lineTo(370, 420);
+  monitorContext.lineTo(560, 300); monitorContext.lineTo(800, 430); monitorContext.lineTo(w, 320);
+  monitorContext.lineTo(w, h); monitorContext.lineTo(0, h); monitorContext.closePath();
+  monitorContext.fill();
+  monitorContext.fillStyle = 'rgba(27, 43, 39, 0.78)';
+  monitorContext.beginPath();
+  monitorContext.roundRect(332, 482, 296, 42, 15);
+  monitorContext.fill();
+  ['#e6bf76', '#9fc7ad', '#d88c72', '#d9e1d4', '#8aa9c1'].forEach((color, index) => {
+    monitorContext.fillStyle = color;
+    monitorContext.beginPath();
+    monitorContext.roundRect(354 + index * 50, 491, 24, 24, 6);
+    monitorContext.fill();
+  });
+  monitorTexture.needsUpdate = true;
+}
+paintMonitorWallpaper();
+// A compact desktop computer faces the teacher's chair.
+const teacherMonitor = new THREE.Group();
+// Put the computer at the far, right corner of the desk, beside the classroom wall.
+teacherMonitor.position.set(5.25, 0, -4.43);
+teacherMonitor.rotation.y = 0.28;
+scene.add(teacherMonitor);
+function addMonitorPart(name, x, y, z, sx, sy, sz, material) {
+  const part = new THREE.Mesh(boxGeo, material);
+  part.name = name;
+  part.position.set(x, y, z);
+  part.scale.set(sx, sy, sz);
+  teacherMonitor.add(part);
+  return part;
+}
+addMonitorPart('computer monitor base', 0, 1.02 + TEACHING_PLATFORM_HEIGHT, 0, 0.3, 0.035, 0.17, mats.monitorBezel);
+addMonitorPart('computer monitor stand', 0, 1.14 + TEACHING_PLATFORM_HEIGHT, 0, 0.06, 0.2, 0.06, mats.metal);
+addMonitorPart('computer monitor bezel', 0, 1.42 + TEACHING_PLATFORM_HEIGHT, 0, 0.72, 0.44, 0.075, mats.monitorBezel);
+addMonitorPart('computer monitor display', 0, 1.42 + TEACHING_PLATFORM_HEIGHT, -0.043, 0.65, 0.37, 0.012, monitorScreenMaterial);
+addMonitorPart('computer display top bar', 0, 1.56 + TEACHING_PLATFORM_HEIGHT, -0.05, 0.55, 0.018, 0.008, mats.board);
+addMonitorPart('computer display content', -0.07, 1.42 + TEACHING_PLATFORM_HEIGHT, -0.05, 0.34, 0.09, 0.008, mats.bookPage);
+addBox('computer keyboard', 4.86, 1.03 + TEACHING_PLATFORM_HEIGHT, -4.92, 0.48, 0.045, 0.17, mats.keyboard);
+for (let row = 0; row < 3; row += 1) {
+  for (let column = 0; column < 7; column += 1) {
+    addBox('computer keyboard key', 4.67 + column * 0.063, 1.058 + TEACHING_PLATFORM_HEIGHT, -4.975 + row * 0.048, 0.048, 0.012, 0.032, mats.keycap);
+  }
+}
+addBox('computer mouse', 5.22, 1.045 + TEACHING_PLATFORM_HEIGHT, -4.91, 0.1, 0.045, 0.14, mats.monitorBezel);
 addBox('teacher chair seat', 4.9, 0.48 + TEACHING_PLATFORM_HEIGHT, -5.75, 0.78, 0.1, 0.68, mats.wood);
 addBox('teacher chair back', 4.9, 0.88 + TEACHING_PLATFORM_HEIGHT, -6.05, 0.78, 0.72, 0.1, mats.wood);
 for (const dx of [-0.31, 0.31]) for (const z of [-6, -5.5]) addBox('teacher chair leg', 4.9 + dx, 0.24 + TEACHING_PLATFORM_HEIGHT, z, 0.055, 0.48, 0.055, mats.metal);
@@ -233,13 +334,36 @@ let localChatUntil = 0;
 // The same free-form canvas is shown in the interaction window and on the classroom board.
 const boardCanvas = document.querySelector('#board-canvas');
 const boardContext = boardCanvas.getContext('2d', { willReadFrequently: false });
+const surfaceFocus = document.querySelector('#surface-focus');
+const surfaceFocusCanvas = document.querySelector('#surface-focus-canvas');
+const surfaceFocusContext = surfaceFocusCanvas.getContext('2d', { alpha: false });
+let focusedSurfaceKind = null;
+let aimedSurfaceKind = null;
+let presentationState = null;
+let presentationDocument = null;
+let presentationLoadingTask = null;
+let presentationDocumentId = null;
+let presentationLoad = null;
+let presentationRender = null;
+let presentationRenderVersion = 0;
+let presentationError = '';
+function updateFocusedSurface() {
+  if (!focusedSurfaceKind) return;
+  const source = focusedSurfaceKind === 'board' ? boardCanvas : projectorCanvas;
+  if (surfaceFocusCanvas.width !== source.width || surfaceFocusCanvas.height !== source.height) {
+    surfaceFocusCanvas.width = source.width;
+    surfaceFocusCanvas.height = source.height;
+  }
+  surfaceFocusContext.clearRect(0, 0, source.width, source.height);
+  surfaceFocusContext.drawImage(source, 0, 0, source.width, source.height);
+}
 const boardColor = '#354d48';
 const boardTexture = new THREE.CanvasTexture(boardCanvas);
 boardTexture.colorSpace = THREE.SRGBColorSpace;
 boardTexture.minFilter = THREE.LinearFilter;
 const boardSurface = new THREE.Mesh(new THREE.PlaneGeometry(5.36, 1.56), new THREE.MeshBasicMaterial({ map: boardTexture }));
 boardSurface.position.set(0, 2.62, -6.625); scene.add(boardSurface);
-function refreshBoardTexture() { boardTexture.needsUpdate = true; }
+function refreshBoardTexture() { boardTexture.needsUpdate = true; if (focusedSurfaceKind === 'board') updateFocusedSurface(); }
 function fillBoard() { boardContext.fillStyle = boardColor; boardContext.fillRect(0, 0, boardCanvas.width, boardCanvas.height); refreshBoardTexture(); }
 fillBoard();
 let activeColor = '#f4f1df';
@@ -371,6 +495,176 @@ const classCodeInput = document.querySelector('#class-code');
 const playerNameInput = document.querySelector('#player-name');
 const modal = document.querySelector('#board-modal');
 const readerModal = document.querySelector('#reader-modal');
+const presentationControls = document.querySelector('#presentation-controls');
+const presentationFile = document.querySelector('#presentation-file');
+const presentationPrevious = document.querySelector('#presentation-previous');
+const presentationNext = document.querySelector('#presentation-next');
+const presentationPage = document.querySelector('#presentation-page');
+const presentationToggle = document.querySelector('#presentation-toggle');
+const presentationStatus = document.querySelector('#presentation-status');
+const surfaceFocusToggle = document.querySelector('#surface-focus-toggle');
+function updateSurfaceFocusButton() {
+  const available = focusedSurfaceKind || aimedSurfaceKind;
+  surfaceFocusToggle.hidden = !gameStarted || !available || !modal.hidden || !readerModal.hidden;
+  surfaceFocusToggle.innerHTML = focusedSurfaceKind
+    ? 'Kembali ke kelas'
+    : `Fokus ${aimedSurfaceKind === 'board' ? 'papan tulis' : 'layar proyektor'} <kbd>F</kbd>`;
+}
+function toggleSurfaceFocus() {
+  if (focusedSurfaceKind) {
+    focusedSurfaceKind = null;
+    surfaceFocus.hidden = true;
+  } else if (aimedSurfaceKind) {
+    focusedSurfaceKind = aimedSurfaceKind;
+    updateFocusedSurface();
+    surfaceFocus.hidden = false;
+  }
+  updateSurfaceFocusButton();
+}
+surfaceFocusToggle.addEventListener('click', toggleSurfaceFocus);
+function paintPresentationCanvas(background = '#eee9d8') {
+  projectorContext.fillStyle = background;
+  projectorContext.fillRect(0, 0, projectorCanvas.width, projectorCanvas.height);
+  projectorTexture.needsUpdate = true;
+  paintMonitorWallpaper();
+  if (focusedSurfaceKind === 'screen') updateFocusedSurface();
+}
+function drawContainedImage(context, canvas, image, background = '#f4f1e8') {
+  context.fillStyle = background;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const scale = Math.min(canvas.width / image.width, canvas.height / image.height);
+  const width = image.width * scale;
+  const height = image.height * scale;
+  context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+}
+function updatePresentationControls() {
+  const teacherAtDesk = networkRole === 'teacher' && isSeated && seatedChair === teacherSeat;
+  presentationControls.hidden = !gameStarted || !teacherAtDesk;
+  const hasDeck = !!presentationState;
+  presentationPrevious.disabled = !hasDeck || !presentationState.active || presentationState.page <= 1;
+  presentationNext.disabled = !hasDeck || !presentationState.active || presentationState.page >= presentationState.pageCount;
+  presentationToggle.disabled = !hasDeck;
+  presentationToggle.textContent = presentationState?.active ? 'Akhiri' : 'Tayangkan';
+  presentationPage.textContent = hasDeck ? `${presentationState.page} / ${presentationState.pageCount}` : '— / —';
+  presentationStatus.textContent = presentationError;
+}
+async function loadPresentationDocument(id) {
+  if (presentationDocumentId === id && presentationDocument) return presentationDocument;
+  if (presentationLoad?.id === id) return presentationLoad.promise;
+  presentationLoadingTask?.destroy();
+  presentationDocument = null;
+  presentationLoadingTask = null;
+  presentationDocumentId = null;
+  const url = `/api/rooms/${network.code}/presentation.pdf?v=${encodeURIComponent(id)}`;
+  const promise = getPdfJs().then(pdfjsLib => {
+    const loadingTask = pdfjsLib.getDocument({ url });
+    presentationLoadingTask = loadingTask;
+    return loadingTask.promise.then(documentProxy => {
+      if (presentationState?.id !== id) {
+        loadingTask.destroy();
+        if (presentationLoadingTask === loadingTask) presentationLoadingTask = null;
+        return null;
+      }
+      presentationDocument = documentProxy;
+      presentationDocumentId = id;
+      return documentProxy;
+    });
+  });
+  presentationLoad = { id, promise };
+  try { return await promise; } finally { if (presentationLoad?.promise === promise) presentationLoad = null; }
+}
+async function renderPresentationPage() {
+  const version = ++presentationRenderVersion;
+  presentationRender?.cancel?.();
+  const state = presentationState;
+  const visible = !!state?.active;
+  screenMaterial.map = visible ? projectorTexture : null;
+  screenMaterial.color.set(visible ? '#ffffff' : '#eee9d8');
+  screenMaterial.needsUpdate = true;
+  if (!visible) { paintPresentationCanvas(); updatePresentationControls(); return; }
+  try {
+    const documentProxy = await loadPresentationDocument(state.id);
+    if (!documentProxy || version !== presentationRenderVersion) return;
+    const page = await documentProxy.getPage(state.page);
+    const baseViewport = page.getViewport({ scale: 1 });
+    const scale = Math.min((projectorCanvas.width - 56) / baseViewport.width, (projectorCanvas.height - 56) / baseViewport.height);
+    const viewport = page.getViewport({ scale });
+    const staging = document.createElement('canvas');
+    staging.width = Math.ceil(viewport.width);
+    staging.height = Math.ceil(viewport.height);
+    const task = page.render({ canvasContext: staging.getContext('2d'), viewport });
+    presentationRender = task;
+    await task.promise;
+    if (version !== presentationRenderVersion) return;
+    drawContainedImage(projectorContext, projectorCanvas, staging);
+    projectorTexture.needsUpdate = true;
+    drawContainedImage(monitorContext, monitorCanvas, staging, '#283b37');
+    monitorTexture.needsUpdate = true;
+    if (focusedSurfaceKind === 'screen') updateFocusedSurface();
+    presentationError = '';
+  } catch (error) {
+    if (error?.name !== 'RenderingCancelledException') {
+      presentationError = 'PDF tidak dapat ditampilkan.';
+      console.error('Gagal merender halaman presentasi:', error);
+    }
+  } finally {
+    if (version === presentationRenderVersion) presentationRender = null;
+    updatePresentationControls();
+  }
+}
+function applyPresentationState(state) {
+  if (!state) {
+    presentationRenderVersion += 1;
+    presentationRender?.cancel?.();
+    presentationLoadingTask?.destroy();
+    presentationDocument = null;
+    presentationLoadingTask = null;
+    presentationDocumentId = null;
+    presentationState = null;
+    screenMaterial.map = null;
+    screenMaterial.color.set('#eee9d8');
+    screenMaterial.needsUpdate = true;
+    paintPresentationCanvas();
+    updatePresentationControls();
+    return;
+  }
+  const changedDocument = presentationState?.id !== state.id;
+  presentationState = { id: state.id, pageCount: state.pageCount, page: state.page, active: !!state.active };
+  if (changedDocument) {
+    presentationLoadingTask?.destroy();
+    presentationDocument = null;
+    presentationLoadingTask = null;
+    presentationDocumentId = null;
+  }
+  presentationError = '';
+  updatePresentationControls();
+  renderPresentationPage();
+}
+presentationFile.addEventListener('change', async () => {
+  const file = presentationFile.files?.[0];
+  if (!file) return;
+  presentationError = '';
+  presentationStatus.textContent = 'Memeriksa PDF…';
+  try {
+    if (file.size > 25 * 1024 * 1024) throw new Error('Ukuran PDF maksimal 25 MB.');
+    const pdfjsLib = await getPdfJs();
+    const localLoadingTask = pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+    const localDocument = await localLoadingTask.promise;
+    const pageCount = localDocument.numPages;
+    await localLoadingTask.destroy();
+    if (pageCount > 300) throw new Error('Presentasi dibatasi hingga 300 halaman.');
+    presentationStatus.textContent = 'Mengunggah…';
+    await network.uploadPresentation(file, pageCount);
+    presentationError = '';
+  } catch (error) {
+    presentationError = error?.message || 'PDF gagal dibuka.';
+    updatePresentationControls();
+  } finally { presentationFile.value = ''; }
+});
+presentationPrevious.addEventListener('click', () => network.controlPresentation('previous'));
+presentationNext.addEventListener('click', () => network.controlPresentation('next'));
+presentationToggle.addEventListener('click', () => network.controlPresentation(presentationState?.active ? 'close' : 'open'));
+network.addEventListener('presentation_state', event => applyPresentationState(event.detail.presentation));
 let gameStarted = false;
 let cctvMode = false;
 let savedPlayerCamera = null;
@@ -431,6 +725,7 @@ micToggle.addEventListener('click', async () => {
   micToggle.disabled = true;
   await classroomAudio.toggleMicrophone();
   syncMicToggle();
+  updatePresentationControls();
 });
 function showCctvHelp() {
   cctvHelpUntil = performance.now() + 5000;
@@ -444,7 +739,7 @@ function syncPlayingState() {
   hud.hidden = !gameStarted || !modal.hidden || !readerModal.hidden;
   start.hidden = gameStarted;
   moveStick.hidden = !touchControls || !gameStarted || cctvMode || !!playerEntry || !modal.hidden || !readerModal.hidden;
-  jumpButton.hidden = !touchControls || !gameStarted || cctvMode || !!playerEntry || !modal.hidden || !readerModal.hidden;
+  jumpButton.hidden = !touchControls || !gameStarted || cctvMode || !!playerEntry || isSeated || !modal.hidden || !readerModal.hidden;
   viewToggle.hidden = !gameStarted || networkRole === 'cctv' || !!playerEntry || !modal.hidden || !readerModal.hidden;
   chatToggle.hidden = !gameStarted || !['teacher', 'player'].includes(networkRole) || !!playerEntry || !modal.hidden || !readerModal.hidden || !chatComposer.hidden;
   chatToggle.setAttribute('aria-expanded', String(!chatComposer.hidden));
@@ -461,6 +756,7 @@ function syncPlayingState() {
   cctvHelp.textContent = touchControls ? 'Geser untuk menoleh · cubit untuk zoom' : 'Seret untuk menoleh · scroll untuk zoom';
   document.body.classList.toggle('cctv-mode', cctvMode);
   document.body.classList.toggle('playing', playing && !cctvMode && modal.hidden && readerModal.hidden);
+  updatePresentationControls();
 }
 function setChatComposer(open, restorePointerLock = true) {
   if (open && (!gameStarted || !['teacher', 'player'].includes(networkRole) || !modal.hidden || !readerModal.hidden || playerEntry)) return;
@@ -619,6 +915,7 @@ function enterNetworkRoom(message) {
   roomBadge.dataset.role = networkRole;
   roomBadge.hidden = false;
   roomBadge.textContent = networkRole === 'teacher' ? `GURU · KODE ${message.code}` : networkRole === 'player' ? `PEMAIN · KELAS ${message.code}` : message.full ? `KELAS PENUH · CCTV · ${message.code}` : `CCTV · KELAS ${message.code}`;
+  applyPresentationState(message.presentation || null);
   start.hidden = true;
   if (networkRole === 'player' && message.player) {
     const { seat, id } = message.player;
@@ -643,6 +940,9 @@ network.addEventListener('room_joined', event => enterNetworkRoom(event.detail))
 network.addEventListener('teacher_state', event => applyTeacherSnapshot(event.detail.state));
 network.addEventListener('player_joined', event => { syncRemotePlayer(event.detail.player); syncPlayerSeatReservations([...networkPlayers.values()]); });
 network.addEventListener('player_state', event => syncRemotePlayer(event.detail.player));
+network.addEventListener('player_presence', event => {
+  remotePlayers.setPeerOnline(`player:${event.detail.playerId}`, event.detail.connected);
+});
 network.addEventListener('player_left', event => {
   remotePlayers.removePeer(`player:${event.detail.playerId}`);
   speakingPeers.delete(event.detail.playerId);
@@ -652,6 +952,7 @@ network.addEventListener('player_left', event => {
   syncPlayerSeatReservations([...networkPlayers.values()]);
 });
 network.addEventListener('board_operation', event => applyBoardOperation(event.detail.operation));
+network.addEventListener('curtain_state', event => classroomCurtains.setOpen(event.detail.index, event.detail.open));
 network.addEventListener('chat_message', event => receiveChatMessage(event.detail));
 network.addEventListener('chat_error', event => {
   chatFeedback.textContent = event.detail.message || 'Pesan tidak dapat dikirim.';
@@ -672,6 +973,8 @@ network.addEventListener('error', event => { lobbyStatus.textContent = event.det
 network.addEventListener('disconnect', () => { if (networkRole) lobbyStatus.textContent = 'Koneksi terputus. Mencoba menyambungkan kembali…'; });
 network.addEventListener('room_closed', () => {
   networkRole = null; gameStarted = false; cctvMode = false; speakingPeers.clear();
+  focusedSurfaceKind = null; aimedSurfaceKind = null; surfaceFocus.hidden = true; updateSurfaceFocusButton();
+  applyPresentationState(null);
   roomBadge.hidden = true; start.hidden = false;
   lobbyStatus.textContent = 'Kelas ditutup karena guru terputus.';
   syncPlayingState();
@@ -694,13 +997,20 @@ document.addEventListener('keydown', (event) => {
   if (event.code === 'KeyV' && event.repeat) return;
   if (event.code === 'KeyM' && event.repeat) return;
   if (event.code === 'Enter' && event.repeat) return;
+  if (event.code === 'KeyF' && event.repeat) return;
   if (event.code === 'Escape' && !chatComposer.hidden) { event.preventDefault(); setChatComposer(false); return; }
+  if (event.code === 'Escape' && focusedSurfaceKind) { event.preventDefault(); toggleSurfaceFocus(); return; }
   if (event.code === 'Escape' && !modal.hidden) closeBoard();
   if (event.code === 'Escape' && !readerModal.hidden) learning.close();
   const target = event.target;
   const isEditingText = target instanceof HTMLElement && (
     target.matches('input, textarea, select') || target.isContentEditable
   );
+  if (!isEditingText && gameStarted && event.code === 'KeyF' && (aimedSurfaceKind || focusedSurfaceKind)) {
+    event.preventDefault();
+    toggleSurfaceFocus();
+    return;
+  }
   if (!isEditingText && event.code === 'Enter' && gameStarted && ['teacher', 'player'].includes(networkRole) && chatComposer.hidden && modal.hidden && readerModal.hidden && !playerEntry) {
     event.preventDefault();
     setChatComposer(true);
@@ -728,7 +1038,7 @@ document.addEventListener('mousemove', (event) => {
   yaw -= event.movementX * 0.0022;
   pitch = THREE.MathUtils.clamp(pitch - event.movementY * 0.0018, -1.15, 1.15);
 });
-let yaw = 0, pitch = 0, nearBoard = false, nearBook = null, nearChair = null;
+let yaw = 0, pitch = 0, nearBoard = false, nearBook = null, nearChair = null, nearCurtain = null;
 function seatedAvatarRootY(seat) {
   return seat?.x === 4.9 && seat?.z === -5.75 ? TEACHER_SEATED_AVATAR_ROOT_Y : SEATED_AVATAR_ROOT_Y;
 }
@@ -818,7 +1128,10 @@ function applyTeacherSnapshot(state) {
     if (audioPeer) remotePlayers.setPeerSpeaking('teacher', speakingPeers.get(audioPeer.id) || false);
   }
   remoteClassroomState = state.classroom || null;
-  if (remoteClassroomState && networkRole !== 'teacher') classroomStudents.applyNetworkState(remoteClassroomState);
+  if (remoteClassroomState) {
+    classroomCurtains.applyNetworkState(remoteClassroomState.curtains);
+    if (networkRole !== 'teacher') classroomStudents.applyNetworkState(remoteClassroomState);
+  }
 }
 function syncRemotePlayer(player) {
   if (!player?.id) return;
@@ -827,7 +1140,7 @@ function syncRemotePlayer(player) {
   const previous = networkPlayers.get(player.id);
   const pose = player.pose || {};
   const peerId = `player:${player.id}`;
-  const remotePose = { id: peerId, x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, pitch: pose.pitch, anim: pose.anim === 'entering' ? 'walk' : pose.anim || 'idle' };
+  const remotePose = { id: peerId, x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, pitch: pose.pitch, anim: pose.anim === 'entering' ? 'walk' : pose.anim || 'idle', connected: player.connected !== false };
   if (!previous) {
     remotePlayers.upsertPeer({ ...remotePose, name: player.name, appearance: sanitizeAppearance(player.appearance || { name: player.name }) });
   } else {
@@ -955,6 +1268,9 @@ function activateContextAction() {
     keys.clear(); modal.hidden = false; document.exitPointerLock?.(); refreshBoardTexture(); syncPlayingState();
   } else if (nearBook) {
     learning.openCatalog();
+  } else if (nearCurtain !== null) {
+    const open = classroomCurtains.toggle(nearCurtain);
+    if (open !== null) network.toggleCurtain(nearCurtain);
   } else if (nearChair || isSeated) {
     if (isSeated) {
       const exitPosition = findSeatExitPosition(seatedChair);
@@ -970,6 +1286,7 @@ function activateContextAction() {
       camera.position.set(seatedChair.x, seatedCameraY(seatedChair), seatedChair.z);
       yaw = seatedChair.yaw; pitch = 0; isSeated = true;
     }
+    syncPlayingState();
   }
 }
 
@@ -1055,6 +1372,7 @@ function animate(now) {
   lastFrame = now;
   const dt = Math.min(clock.getDelta(), 0.05);
   classroomStudents.update(dt, clock.elapsedTime);
+  classroomCurtains.update(dt);
   remotePlayers.step(dt, clock.elapsedTime);
   updateLocalCctvAvatar(dt, clock.elapsedTime);
   outdoorView.update(dt, clock.elapsedTime);
@@ -1097,7 +1415,7 @@ function animate(now) {
     lastNetworkPublish = now;
     network.publishState({
       teacher: { x: actorPosition.x, y: isSeated ? seatedAvatarRootY(seatedChair) : floorHeightAt(actorPosition.x, actorPosition.z) + (cctvMode ? 0 : jumpOffset), z: actorPosition.z, yaw: actorYaw, pitch: actorPitch, moving: actorMoving, anim: isSeated ? 'sit' : !cctvMode && jumpOffset > 0.04 ? 'jump' : actorMoving ? 'walk' : 'idle' },
-      classroom: classroomStudents.getNetworkState(),
+      classroom: { ...classroomStudents.getNetworkState(), curtains: classroomCurtains.getNetworkState() },
     });
   } else if (networkRole === 'player' && networkPlayer && now - lastNetworkPublish > 100) {
     lastNetworkPublish = now;
@@ -1111,13 +1429,26 @@ function animate(now) {
     });
   }
   centerRay.setFromCamera(new THREE.Vector2(0, 0), camera);
+  const targetedSurface = centerRay.intersectObjects([boardSurface, ...projectorScreens], false)[0]?.object;
+  const nextFocusedSurface = targetedSurface === boardSurface ? 'board' : projectorScreens.includes(targetedSurface) ? 'screen' : null;
+  if (nextFocusedSurface !== aimedSurfaceKind) {
+    aimedSurfaceKind = nextFocusedSurface;
+    if (focusedSurfaceKind) updateFocusedSurface();
+    updateSurfaceFocusButton();
+  }
+  surfaceFocus.hidden = !focusedSurfaceKind || !gameStarted || !modal.hidden || !readerModal.hidden;
   const nearestBoardX = THREE.MathUtils.clamp(camera.position.x, -2.6, 2.6);
   const boardDistance = Math.hypot(camera.position.x - nearestBoardX, camera.position.z + 6.625);
   nearBoard = !isSeated && !playerEntry && boardDistance <= 2.3 && centerRay.intersectObject(board).length > 0;
   const bookHit = centerRay.intersectObjects(books, false)[0]?.object;
   nearBook = bookHit && camera.position.distanceTo(bookHit.position) < 2.8 ? bookHit : null;
+  const windowHit = centerRay.intersectObjects(windows, false)[0];
+  const canUseCurtains = ['teacher', 'player'].includes(networkRole);
+  nearCurtain = canUseCurtains && windowHit && windowHit.distance < 3.2
+    ? windows.indexOf(windowHit.object)
+    : null;
   nearChair = null;
-  if (!isSeated && !nearBoard && !nearBook) {
+  if (!isSeated && !nearBoard && !nearBook && nearCurtain === null) {
     let closestDistance = 1.45;
     for (const chair of studentChairs) {
       if (classroomStudents.isSeatOccupied(chair)) continue;
@@ -1125,8 +1456,8 @@ function animate(now) {
       if (distance < closestDistance) { closestDistance = distance; nearChair = chair; }
     }
   }
-  hintLabel.textContent = nearBoard ? 'Buka papan tulis' : nearBook ? 'Baca buku' : isSeated ? 'Berdiri' : 'Duduk';
-  hint.hidden = cctvMode || !!playerEntry || (!nearBoard && !nearBook && !nearChair && !isSeated) || (!touchControls && document.pointerLockElement !== renderer.domElement) || (touchControls && !gameStarted) || !modal.hidden || !readerModal.hidden;
+  hintLabel.textContent = nearBoard ? 'Buka papan tulis' : nearBook ? 'Baca buku' : nearCurtain !== null ? (classroomCurtains.getNetworkState()[nearCurtain] ? 'Tutup hordeng' : 'Buka hordeng') : isSeated ? 'Berdiri' : 'Duduk';
+  hint.hidden = cctvMode || !!playerEntry || (!nearBoard && !nearBook && nearCurtain === null && !nearChair && !isSeated) || (!touchControls && document.pointerLockElement !== renderer.domElement) || (touchControls && !gameStarted) || !modal.hidden || !readerModal.hidden;
   renderer.render(scene, camera);
 }
 requestAnimationFrame(animate);

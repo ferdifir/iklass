@@ -49,6 +49,23 @@ export class ClassroomNetwork extends EventTarget {
   sendChatMessage(text) {
     if (this.connected && (this.role === 'teacher' || this.role === 'player')) this.send('chat_message', { text });
   }
+  toggleCurtain(index) {
+    if (this.connected && (this.role === 'teacher' || this.role === 'player')) this.send('curtain_toggle', { index });
+  }
+  async uploadPresentation(file, pageCount) {
+    if (!this.connected || this.role !== 'teacher') throw new Error('Hanya guru yang dapat mengunggah presentasi.');
+    const response = await fetch(`/api/rooms/${this.code}/presentation`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/pdf', 'x-pdf-pages': String(pageCount), authorization: `Bearer ${this.sessionToken}` },
+      body: file,
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'PDF gagal diunggah.');
+    return result.presentation;
+  }
+  controlPresentation(action) {
+    if (this.connected && this.role === 'teacher') this.send('presentation_control', { action });
+  }
   sendAudioSignal(to, signal) {
     if (this.connected && to && signal) this.send('audio_signal', { to, signal });
   }

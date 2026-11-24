@@ -24,6 +24,18 @@
       </section>
       <div id="room-badge" class="room-badge" hidden></div>
       <button id="hint" class="hint" type="button" hidden><kbd id="hint-key">E</kbd> <span id="hint-label">Buka papan tulis</span></button>
+      <section id="presentation-controls" class="presentation-controls" aria-label="Kontrol presentasi" hidden>
+        <label class="presentation-upload"><input id="presentation-file" type="file" accept="application/pdf,.pdf" hidden>Unggah PDF</label>
+        <button id="presentation-previous" type="button" aria-label="Slide sebelumnya" disabled>←</button>
+        <span id="presentation-page" class="presentation-page">— / —</span>
+        <button id="presentation-next" type="button" aria-label="Slide berikutnya" disabled>→</button>
+        <button id="presentation-toggle" class="presentation-toggle" type="button" disabled>Tayangkan</button>
+        <span id="presentation-status" class="presentation-status" role="status" aria-live="polite"></span>
+      </section>
+      <section id="surface-focus" class="surface-focus" aria-label="Tampilan papan atau proyektor" hidden>
+        <canvas id="surface-focus-canvas" width="1660" height="1300"></canvas>
+      </section>
+      <button id="surface-focus-toggle" class="surface-focus-toggle" type="button" hidden>Fokus papan tulis</button>
       <button id="view-toggle" class="view-toggle" type="button" aria-label="Kamera CCTV" title="Kamera CCTV" aria-pressed="false" hidden>
         <svg class="view-camera-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h10.5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Z"/><path d="m16.5 11 5-2.5v10l-5-2.5M6 6l3-3 3 3M9 3v5.5"/></svg>
         <svg class="view-player-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>

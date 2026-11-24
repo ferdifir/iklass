@@ -11,8 +11,59 @@ const isDev = process.env.NODE_ENV !== 'production';
 const root = process.cwd();
 const vite = isDev ? await (await import('vite')).createServer({ server: { middlewareMode: true }, appType: 'spa' }) : null;
 const requestHandler = async (req, res) => {
+  const requestUrl = new URL(req.url, 'http://localhost');
+  const uploadMatch = requestUrl.pathname.match(/^\/api\/rooms\/([A-Z0-9]{6})\/presentation$/);
+  const pdfMatch = requestUrl.pathname.match(/^\/api\/rooms\/([A-Z0-9]{6})\/presentation\.pdf$/);
+  if (uploadMatch && req.method === 'POST') {
+    const room = rooms.get(uploadMatch[1]);
+    const auth = req.headers.authorization || '';
+    if (!room || !room.teacher || auth !== `Bearer ${room.teacher.token}`) {
+      res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: 'Hanya guru kelas yang dapat mengunggah presentasi.' })); return;
+    }
+    if (!/^application\/pdf(?:\s*;|$)/i.test(req.headers['content-type'] || '')) {
+      res.writeHead(415, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: 'File harus berupa PDF.' })); return;
+    }
+    const pageCount = Number(req.headers['x-pdf-pages']);
+    if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 300) {
+      res.writeHead(400, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: 'Presentasi dibatasi hingga 300 halaman.' })); return;
+    }
+    const maxBytes = 25 * 1024 * 1024;
+    if (Number(req.headers['content-length']) > maxBytes) {
+      res.writeHead(413, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: 'Ukuran PDF maksimal 25 MB.' })); req.resume(); return;
+    }
+    const chunks = []; let size = 0; let rejected = false;
+    req.on('data', chunk => {
+      if (rejected) return;
+      size += chunk.length;
+      if (size > maxBytes) {
+        rejected = true;
+        res.writeHead(413, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: 'Ukuran PDF maksimal 25 MB.' }));
+        req.resume(); return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (rejected) return;
+      const data = Buffer.concat(chunks);
+      if (data.length < 5 || data.subarray(0, 5).toString() !== '%PDF-') {
+        res.writeHead(400, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: 'Isi file bukan PDF yang valid.' })); return;
+      }
+      const presentation = room.presentation = { id: token(), data, pageCount, page: 1, active: true };
+      const state = { id: presentation.id, pageCount, page: 1, active: true };
+      broadcast(room, 'presentation_state', { presentation: state });
+      res.writeHead(201, { 'content-type': 'application/json' }); res.end(JSON.stringify({ presentation: state }));
+    });
+    req.on('error', () => { if (!res.headersSent) { res.writeHead(400); res.end(); } });
+    return;
+  }
+  if (pdfMatch && req.method === 'GET') {
+    const room = rooms.get(pdfMatch[1]);
+    if (!room?.presentation || requestUrl.searchParams.get('v') !== room.presentation.id) { res.writeHead(404); res.end('PDF tidak ditemukan'); return; }
+    res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': room.presentation.data.length, 'cache-control': 'private, max-age=60', 'x-content-type-options': 'nosniff' });
+    res.end(room.presentation.data); return;
+  }
   if (vite) return vite.middlewares(req, res, () => {});
-  const path = new URL(req.url, 'http://localhost').pathname;
+  const path = requestUrl.pathname;
   const file = path === '/' ? 'index.html' : `.${path}`;
   try {
     const body = await readFile(resolve(root, 'dist', file));
@@ -56,14 +107,19 @@ function roomSlot(room, role, sessionToken) {
 }
 function sendRoomJoined(ws, slot) {
   const { room } = slot;
+  const state = room.state ? {
+    ...room.state,
+    classroom: { ...(room.state.classroom || {}), curtains: [...room.curtains] },
+  } : null;
   send(ws, 'room_joined', {
     role: slot.role, code: room.code, token: slot.token,
     playerId: slot.role === 'player' ? slot.token : null,
     player: slot.role === 'player' ? playerData(slot) : null,
     full: slot.role === 'cctv' && slot.mode !== 'cctv',
-    peers: presence(room), state: room.state, players: playersIn(room),
+    peers: presence(room), state, players: playersIn(room),
     boardStrokes: room.boardStrokes,
     audioPeers: audioPeers(room),
+    presentation: room.presentation ? { id: room.presentation.id, pageCount: room.presentation.pageCount, page: room.presentation.page, active: room.presentation.active } : null,
     iceServers: iceServers(),
   });
 }
@@ -119,7 +175,11 @@ function cleanTeacherState(room, state) {
     teacher.y = Number.isFinite(teacher.y) ? Math.max(0, Math.min(1.5, teacher.y)) : previous.y || 0;
   }
   if (!seated && !canWalkTo(teacher.x, teacher.z)) { teacher.x = previous.x; teacher.z = previous.z; }
-  return { ...state, teacher };
+  return {
+    ...state,
+    teacher,
+    classroom: { ...(state.classroom || {}), curtains: [...room.curtains] },
+  };
 }
 function canWriteBoard(room, slot) {
   if (!['teacher', 'player'].includes(slot.role)) return false;
@@ -187,6 +247,7 @@ function leave(slot) {
   broadcast(room, 'audio_peer_left', { peerId: slot.token });
   if (slot.ws?.slot === slot) slot.ws.slot = null;
   slot.ws = null;
+  if (role === 'player') broadcast(room, 'player_presence', { playerId: slot.token, connected: false });
   if (slot.timer) clearTimeout(slot.timer);
   slot.timer = setTimeout(() => {
     if (roomSlot(room, role, slot.token) !== slot) return;
@@ -209,7 +270,7 @@ function connect(ws, msg) {
   const fail = message => send(ws, 'room_error', { message });
   if (msg.type === 'create_room') {
     let roomCode; do roomCode = code(); while (rooms.has(roomCode));
-    const room = { code: roomCode, teacher: null, players: new Map(), viewers: new Map(), state: null, boardStrokes: [], activeBoardStrokes: new Map() };
+    const room = { code: roomCode, teacher: null, players: new Map(), viewers: new Map(), state: null, curtains: [true, true, true, true], boardStrokes: [], activeBoardStrokes: new Map(), presentation: null };
     rooms.set(roomCode, room);
     const slot = { room, role: 'teacher', token: token(), ws };
     room.teacher = slot; ws.slot = slot;
@@ -243,7 +304,10 @@ function connect(ws, msg) {
     if (!slot || slot.token !== msg.token || slot.ws) return fail('Sesi tidak dapat dilanjutkan.');
     clearTimeout(slot.timer); slot.timer = null; slot.ws = ws; ws.slot = slot;
     sendRoomJoined(ws, slot);
-    if (slot.role === 'player') broadcast(room, 'player_joined', { player: playerData(slot) }, ws);
+    if (slot.role === 'player') {
+      broadcast(room, 'player_presence', { playerId: slot.token, connected: true }, ws);
+      broadcast(room, 'player_joined', { player: playerData(slot) }, ws);
+    }
     broadcast(room, 'audio_peer_joined', { peer: audioPeerData(slot) }, ws);
     return;
   }
@@ -261,6 +325,25 @@ function connect(ws, msg) {
     if (typeof msg.name === 'string') slot.name = msg.name.replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 24) || slot.name;
     if (msg.appearance && typeof msg.appearance === 'object') slot.appearance = msg.appearance;
     broadcast(slot.room, 'player_state', { player: playerData(slot) }, ws);
+    return;
+  }
+  if (msg.type === 'curtain_toggle') {
+    if (!['teacher', 'player'].includes(slot.role)) return;
+    if (!Number.isInteger(msg.index) || msg.index < 0 || msg.index >= slot.room.curtains.length) return;
+    const open = slot.room.curtains[msg.index] = !slot.room.curtains[msg.index];
+    broadcast(slot.room, 'curtain_state', { index: msg.index, open });
+    return;
+  }
+  if (msg.type === 'presentation_control') {
+    if (slot.role !== 'teacher' || !slot.room.presentation) return;
+    const presentation = slot.room.presentation;
+    if (msg.action === 'close') presentation.active = false;
+    else if (msg.action === 'open') presentation.active = true;
+    else if (msg.action === 'next') presentation.page = Math.min(presentation.pageCount, presentation.page + 1);
+    else if (msg.action === 'previous') presentation.page = Math.max(1, presentation.page - 1);
+    else if (msg.action === 'page' && Number.isInteger(msg.page)) presentation.page = Math.max(1, Math.min(presentation.pageCount, msg.page));
+    else return;
+    broadcast(slot.room, 'presentation_state', { presentation: { id: presentation.id, pageCount: presentation.pageCount, page: presentation.page, active: presentation.active } });
     return;
   }
   if (msg.type === 'chat_message') {
