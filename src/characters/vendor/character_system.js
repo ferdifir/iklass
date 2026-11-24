@@ -2,6 +2,7 @@
 
 import * as THREE from "three";
 import { Vox, buildVoxelMesh } from "./vox.js";
+import { MAX_CHAT_LENGTH } from "../../network/chat_constants.js";
 
 export const AVATAR_STORAGE_KEY = "geminisland_avatar_v1";
 
@@ -1411,7 +1412,7 @@ function computeNameplateHeight(app, scale = 0.145) {
   const hat = app?.hatStyle || "none";
   const hair = app?.hairStyle || "short";
   if (hat === "wizard" || hat === "party") {
-    return 2.76 * ratio;
+    return 2.5 * ratio;
   }
   if (
     hat === "sprout" ||
@@ -1424,15 +1425,118 @@ function computeNameplateHeight(app, scale = 0.145) {
     (hat === "none" &&
       (hair === "mohawk" || hair === "buns" || hair === "spiky" || hair === "curly"))
   ) {
-    return 2.58 * ratio;
+    return 2.43 * ratio;
   }
-  return 2.44 * ratio;
+  return 2.29 * ratio;
+}
+
+function computeVoiceIndicatorY(nameplate, appearance, scale) {
+  const ratio = scale / 0.145;
+  const nameplateBottom = nameplate?.position.y ?? computeNameplateHeight(appearance, scale);
+  return nameplateBottom + 0.475 * ratio;
 }
 
 export function createCharacterNameplate(name, appearance, scale = 0.145) {
   const nameplate = createNameplateSprite(name);
   if (nameplate) nameplate.position.set(0, Math.max(0, computeNameplateHeight(appearance, scale) - 0.34), 0);
   return nameplate;
+}
+
+export function createVoiceIndicator(root, appearance, scale = 0.145, nameplate = null) {
+  const ratio = scale / 0.145;
+  const canvas = document.createElement('canvas');
+  canvas.width = 128; canvas.height = 72;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#263d33';
+  context.beginPath(); context.roundRect(8, 6, 112, 60, 30); context.fill();
+  context.fillStyle = '#f4f5e9';
+  context.beginPath(); context.moveTo(35, 28); context.lineTo(47, 28); context.lineTo(61, 17); context.quadraticCurveTo(65, 15, 65, 22); context.lineTo(65, 50); context.quadraticCurveTo(65, 57, 61, 55); context.lineTo(47, 44); context.lineTo(35, 44); context.closePath(); context.fill();
+  context.strokeStyle = '#f4f5e9'; context.lineWidth = 5; context.lineCap = 'round';
+  context.beginPath(); context.arc(66, 36, 13, -0.85, 0.85); context.stroke();
+  context.beginPath(); context.arc(66, 36, 25, -0.82, 0.82); context.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const indicator = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false }));
+  indicator.position.set(0, computeVoiceIndicatorY(nameplate, appearance, scale), 0);
+  indicator.scale.set(0.52 * ratio, 0.29 * ratio, 1);
+  indicator.renderOrder = 20;
+  indicator.visible = false;
+  indicator.userData.baseScale = indicator.scale.clone();
+  root.add(indicator);
+  return indicator;
+}
+
+export function createChatBubble(root, voiceIndicator, scale = 0.145) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 360;
+  canvas.height = 180;
+  const context = canvas.getContext('2d');
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: true, depthWrite: false }));
+  const ratio = scale / 0.145;
+  sprite.center.set(0.5, 0);
+  sprite.position.y = (voiceIndicator?.position.y || 1.5) + 0.2 * ratio;
+  sprite.renderOrder = 19;
+  sprite.visible = false;
+  root.add(sprite);
+
+  function setMessage(message) {
+    const clean = String(message || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_CHAT_LENGTH);
+    if (!clean) return;
+    context.font = "600 24px 'DM Sans', sans-serif";
+    const maxTextWidth = 310;
+    const lines = [];
+    let line = '';
+    for (const word of clean.split(' ')) {
+      if (context.measureText(word).width > maxTextWidth) {
+        if (line) { lines.push(line); line = ''; }
+        let part = '';
+        for (const character of Array.from(word)) {
+          if (part && context.measureText(part + character).width > maxTextWidth) {
+            lines.push(part);
+            part = character;
+          } else part += character;
+        }
+        line = part;
+        continue;
+      }
+      const candidate = line ? `${line} ${word}` : word;
+      if (line && context.measureText(candidate).width > maxTextWidth) {
+        lines.push(line);
+        line = word;
+      } else line = candidate;
+    }
+    if (line) lines.push(line);
+    const lineHeight = 30;
+    const height = Math.max(76, lines.length * lineHeight + 42);
+    const width = Math.min(360, Math.max(150, Math.ceil(Math.max(...lines.map(text => context.measureText(text).width)) + 42)));
+    canvas.width = width;
+    canvas.height = height;
+    context.font = "600 24px 'DM Sans', sans-serif";
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.beginPath();
+    context.roundRect(3, 3, width - 6, height - 20, 14);
+    context.moveTo(width / 2 - 9, height - 20);
+    context.lineTo(width / 2, height - 3);
+    context.lineTo(width / 2 + 9, height - 20);
+    context.closePath();
+    context.fillStyle = 'rgba(247, 246, 235, 0.97)';
+    context.fill();
+    context.lineWidth = 2.5;
+    context.strokeStyle = 'rgba(39, 58, 48, 0.82)';
+    context.stroke();
+    context.fillStyle = '#26392f';
+    lines.forEach((text, index) => context.fillText(text, width / 2, 22 + index * lineHeight, width - 30));
+    texture.needsUpdate = true;
+    sprite.scale.set(width / 360 * 1.55 * ratio, height / 180 * 0.78 * ratio, 1);
+    sprite.visible = true;
+  }
+
+  return { sprite, setMessage, hide: () => { sprite.visible = false; }, dispose: () => { texture.dispose(); sprite.material.dispose(); } };
 }
 
 export class RemotePlayerManager {
@@ -1475,6 +1579,8 @@ export class RemotePlayerManager {
         nameplate.position.set(0, computeNameplateHeight(cleanApp, scale), 0);
         rig.root.add(nameplate);
       }
+      const voiceIndicator = createVoiceIndicator(rig.root, cleanApp, scale, nameplate);
+      const chatBubble = createChatBubble(rig.root, voiceIndicator, scale);
 
       peer = {
         id,
@@ -1483,6 +1589,9 @@ export class RemotePlayerManager {
         appearance: cleanApp,
         rig,
         nameplate,
+        voiceIndicator,
+        chatBubble,
+        chatUntil: 0,
         mode: peerData.mode === "aerial" ? "aerial" : "walk",
         tx,
         ty,
@@ -1590,7 +1699,28 @@ export class RemotePlayerManager {
           peer.scale ?? this.options.scale ?? 0.145,
         );
       }
+      if (peer.voiceIndicator) {
+        peer.voiceIndicator.position.y = computeVoiceIndicatorY(peer.nameplate, peer.appearance, peer.scale ?? this.options.scale ?? 0.145);
+      }
+      if (peer.chatBubble) peer.chatBubble.sprite.position.y = (peer.voiceIndicator?.position.y || 1.5) + 0.2 * ((peer.scale ?? this.options.scale ?? 0.145) / 0.145);
     }
+  }
+
+  setPeerSpeaking(idOrObj, speaking) {
+    const id = String(idOrObj && typeof idOrObj === 'object' ? idOrObj.id : idOrObj || '');
+    const peer = this.peers.get(id);
+    if (!peer?.voiceIndicator) return;
+    peer.voiceIndicator.visible = !!speaking;
+    peer.voiceSpeaking = !!speaking;
+  }
+
+  setPeerChatMessage(idOrObj, message, time = 0, duration = 5.5) {
+    const id = String(idOrObj && typeof idOrObj === 'object' ? idOrObj.id : idOrObj || '');
+    const peer = this.peers.get(id);
+    if (!peer?.chatBubble) return false;
+    peer.chatBubble.setMessage(message);
+    peer.chatUntil = time + duration;
+    return true;
   }
 
   triggerPeerEmote(idOrObj, kindArg) {
@@ -1620,6 +1750,12 @@ export class RemotePlayerManager {
       peer.rig.root.remove(peer.nameplate);
       peer.nameplate.userData?.dispose?.();
     }
+    if (peer.voiceIndicator) {
+      peer.rig.root.remove(peer.voiceIndicator);
+      peer.voiceIndicator.material.map?.dispose();
+      peer.voiceIndicator.material.dispose();
+    }
+    peer.chatBubble?.dispose();
     this.group.remove(peer.rig.root);
     peer.rig.dispose();
     this.peers.delete(key);
@@ -1643,6 +1779,15 @@ export class RemotePlayerManager {
     const getGroundHeight = ctx.getGroundHeight || null;
 
     for (const peer of this.peers.values()) {
+      if (peer.chatUntil && t >= peer.chatUntil) {
+        peer.chatBubble?.hide();
+        peer.chatUntil = 0;
+      }
+      if (peer.voiceIndicator?.visible) {
+        const pulse = 1 + 0.09 * Math.sin(t * 11 + peer.phaseOffset);
+        const base = peer.voiceIndicator.userData.baseScale;
+        peer.voiceIndicator.scale.set(base.x * pulse, base.y * pulse, 1);
+      }
       peer.packetAge = Math.min(2.0, peer.packetAge + safeDt);
       peer.waveTimer = Math.max(0, peer.waveTimer - safeDt);
 

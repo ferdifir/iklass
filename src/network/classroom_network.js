@@ -16,7 +16,8 @@ export class ClassroomNetwork extends EventTarget {
       let message; try { message = JSON.parse(event.data); } catch { return; }
       if (message.type === 'room_joined') {
         this.role = message.role; this.code = message.code; this.sessionToken = message.token; this.connected = true;
-        localStorage.setItem(SESSION_KEY, JSON.stringify({ role: this.role, code: this.code, token: this.sessionToken }));
+        this.playerId = message.playerId || null;
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ role: this.role, code: this.code, token: this.sessionToken, playerName: this.playerName || '' }));
       } else if (message.type === 'room_closed') {
         this.connected = false; localStorage.removeItem(SESSION_KEY); this.code = null; this.sessionToken = null;
         this.ws = null; ws.close(); this.emit('room_closed'); return;
@@ -35,12 +36,21 @@ export class ClassroomNetwork extends EventTarget {
     ws.addEventListener('error', () => this.emit('error', { message: 'Koneksi ke server kelas gagal.' }));
   }
   createRoom() { this.connect('create_room'); }
-  joinRoom(code) { this.connect('join_room', { code }); }
+  joinRoom(code, name = '', mode = 'player') { this.playerName = name; this.connect('join_room', { code, name, mode }); }
   resumeSaved() {
     try { const saved = JSON.parse(localStorage.getItem(SESSION_KEY)); if (!saved) return false; Object.assign(this, { role: saved.role, code: saved.code, sessionToken: saved.token }); this.connect('resume'); return true; } catch { return false; }
   }
   send(type, data = {}) { if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type, ...data })); }
   publishState(state) { if (this.role === 'teacher') this.send('teacher_state', { state }); }
-  publishBoard(data) { if (this.role === 'teacher') this.send('board_snapshot', { data }); }
+  publishPlayerState(player) { if (this.role === 'player') this.send('player_state', player); }
+  publishBoardOperation(operation) {
+    if (this.connected && (this.role === 'teacher' || this.role === 'player')) this.send('board_operation', { operation });
+  }
+  sendChatMessage(text) {
+    if (this.connected && (this.role === 'teacher' || this.role === 'player')) this.send('chat_message', { text });
+  }
+  sendAudioSignal(to, signal) {
+    if (this.connected && to && signal) this.send('audio_signal', { to, signal });
+  }
   close() { clearTimeout(this.retryTimer); this.ws?.close(); }
 }

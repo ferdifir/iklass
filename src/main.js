@@ -3,8 +3,11 @@ import './style.css';
 import { createLearningExperience } from './learning/learning.js';
 import { createClassroomStudents } from './classroom/classroom_students.js';
 import { createOutdoorView } from './classroom/outdoor_view.js';
+import { canWalkTo, CLASSROOM_AVATAR_SCALE, CLASSROOM_REAR_Z, findSeatExitPosition, SEATED_AVATAR_ROOT_Y, STUDENT_ROW_OFFSET, TEACHER_SEATED_AVATAR_ROOT_Y, TEACHING_PLATFORM_END_Z, TEACHING_PLATFORM_HEIGHT, TEACHING_RAMP_END_Z, studentSeats } from './classroom/furniture_collision.js';
 import { ClassroomNetwork } from './network/classroom_network.js';
-import { RemotePlayerManager, sanitizeAppearance } from './characters/vendor/character_system.js';
+import { ClassroomAudio } from './network/classroom_audio.js';
+import { buildCharacterAvatarRig, createCharacterNameplate, createChatBubble, createVoiceIndicator, RemotePlayerManager, randomizeAppearance, sanitizeAppearance } from './characters/vendor/character_system.js';
+import { CHAT_BUBBLE_DURATION, MAX_CHAT_LENGTH } from './network/chat_constants.js';
 
 const touchControls = window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || innerWidth <= 760;
 const host = document.querySelector('#scene');
@@ -12,9 +15,9 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#c9ded5');
 scene.fog = new THREE.Fog('#c9ded5', 15, 34);
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 60);
-camera.position.set(0, 1.65, 6.45);
-const cctvPosition = new THREE.Vector3(5.15, 3.86, 5.95);
-const cctvTarget = new THREE.Vector3(0, 1.15, -0.45);
+camera.position.set(0, 1.65, CLASSROOM_REAR_Z - 0.55);
+const cctvPosition = new THREE.Vector3(5.15, 3.86, CLASSROOM_REAR_Z - 1.05);
+const cctvTarget = new THREE.Vector3(0, 1.15, 1.3);
 const cctvDirection = new THREE.Vector3().subVectors(cctvTarget, cctvPosition).normalize();
 const cctvBaseYaw = Math.atan2(cctvDirection.x, -cctvDirection.z);
 const cctvBasePitch = Math.atan2(cctvDirection.y, Math.hypot(cctvDirection.x, cctvDirection.z));
@@ -66,26 +69,44 @@ const addBox = (name, x, y, z, sx, sy, sz, material, interactive = false) => {
 };
 
 // One compact, enclosed classroom. Flat lighting and shared box geometry keep it inexpensive.
-addBox('floor', 0, -0.12, 0, 12, 0.24, 14, mats.floor);
+const classroomCenterZ = (CLASSROOM_REAR_Z - 7) / 2;
+const classroomDepth = CLASSROOM_REAR_Z + 7;
+addBox('floor', 0, -0.12, classroomCenterZ, 12, 0.24, classroomDepth, mats.floor);
+// The raised dais transitions into the classroom floor through a walkable ramp.
+const platformLength = TEACHING_PLATFORM_END_Z + 7;
+addBox('raised teaching floor', 0, TEACHING_PLATFORM_HEIGHT / 2, (-7 + TEACHING_PLATFORM_END_Z) / 2, 11.5, TEACHING_PLATFORM_HEIGHT, platformLength, mats.floor);
+const rampGeometry = new THREE.BufferGeometry();
+const rampVertices = [
+  -5.75, TEACHING_PLATFORM_HEIGHT, TEACHING_PLATFORM_END_Z,
+  5.75, TEACHING_PLATFORM_HEIGHT, TEACHING_PLATFORM_END_Z,
+  5.75, 0, TEACHING_RAMP_END_Z,
+  -5.75, 0, TEACHING_RAMP_END_Z,
+  -5.75, 0, TEACHING_PLATFORM_END_Z,
+  5.75, 0, TEACHING_PLATFORM_END_Z,
+];
+rampGeometry.setAttribute('position', new THREE.Float32BufferAttribute(rampVertices, 3));
+rampGeometry.setIndex([0, 2, 1, 0, 3, 2, 0, 3, 4, 1, 5, 2, 0, 4, 5, 0, 5, 1]);
+rampGeometry.computeVertexNormals();
+scene.add(new THREE.Mesh(rampGeometry, new THREE.MeshLambertMaterial({ color: '#b9815d', side: THREE.DoubleSide })));
 addBox('back wall', 0, 2.2, -7, 12, 4.4, 0.22, mats.wall);
-addBox('left wall below windows', -6, 0.9, 0, 0.22, 1.8, 14, mats.wall);
-addBox('left wall above windows', -6, 3.94, 0, 0.22, 0.92, 14, mats.wall);
-for (const [z, length] of [[-6.34, 1.32], [-2.75, 1.15], [0.75, 1.15], [5.34, 3.32]]) {
+addBox('left wall below windows', -6, 0.9, classroomCenterZ, 0.22, 1.8, classroomDepth, mats.wall);
+addBox('left wall above windows', -6, 3.94, classroomCenterZ, 0.22, 0.92, classroomDepth, mats.wall);
+for (const [z, length] of [[-6.34, 1.32], [-2.75, 1.15], [0.75, 1.15], [4.25, 1.15], [8.84, 3.32]]) {
   addBox('left wall between windows', -6, 2.65, z, 0.22, 1.65, length, mats.wall);
 }
-addBox('right wall', 6, 2.2, 0, 0.22, 4.4, 14, mats.wall);
-addBox('front wall left', -4.3, 2.2, 7, 3.4, 4.4, 0.22, mats.wall);
-addBox('front wall right', 4.3, 2.2, 7, 3.4, 4.4, 0.22, mats.wall);
-addBox('ceiling', 0, 4.42, 0, 12, 0.16, 14, mats.trim);
+addBox('right wall', 6, 2.2, classroomCenterZ, 0.22, 4.4, classroomDepth, mats.wall);
+addBox('front wall left', -4.3, 2.2, CLASSROOM_REAR_Z, 3.4, 4.4, 0.22, mats.wall);
+addBox('front wall right', 4.3, 2.2, CLASSROOM_REAR_Z, 3.4, 4.4, 0.22, mats.wall);
+addBox('ceiling', 0, 4.42, classroomCenterZ, 12, 0.16, classroomDepth, mats.trim);
 for (const x of [-2.8, 2.8]) {
-  for (const z of [-4.2, 0, 4.2]) {
+  for (const z of [-4.2, 0, 4.2, 8.4]) {
     addBox('ceiling lamp housing', x, 4.29, z, 1.75, 0.12, 0.5, mats.lampHousing);
     addBox('ceiling lamp diffuser', x, 4.22, z, 1.53, 0.025, 0.32, mats.lampPanel);
   }
 }
 
 // Windows along the left side.
-for (let z = -4.5; z <= 2.5; z += 3.5) {
+for (let z = -4.5; z <= 6; z += 3.5) {
   addBox('window', -5.86, 2.65, z, 0.04, 1.65, 2.35, mats.glass);
   addBox('window sill', -5.72, 1.78, z, 0.36, 0.1, 2.5, mats.trim);
   addBox('window divider', -5.81, 2.65, z, 0.12, 1.75, 0.07, mats.trim);
@@ -93,14 +114,14 @@ for (let z = -4.5; z <= 2.5; z += 3.5) {
 const outdoorView = createOutdoorView(scene);
 
 // The split front wall leaves a proper single-door opening instead of a wide gap.
-addBox('entry wall left', -1.75, 2.2, 7, 1.7, 4.4, 0.22, mats.wall);
-addBox('entry wall right', 1.75, 2.2, 7, 1.7, 4.4, 0.22, mats.wall);
-addBox('entry wall header', 0, 3.38, 7, 1.8, 2.04, 0.22, mats.wall);
-addBox('door frame left', -0.88, 1.22, 6.88, 0.12, 2.44, 0.24, mats.doorFrame);
-addBox('door frame right', 0.88, 1.22, 6.88, 0.12, 2.44, 0.24, mats.doorFrame);
-addBox('door frame top', 0, 2.44, 6.88, 1.88, 0.14, 0.24, mats.doorFrame);
+addBox('entry wall left', -1.75, 2.2, CLASSROOM_REAR_Z, 1.7, 4.4, 0.22, mats.wall);
+addBox('entry wall right', 1.75, 2.2, CLASSROOM_REAR_Z, 1.7, 4.4, 0.22, mats.wall);
+addBox('entry wall header', 0, 3.38, CLASSROOM_REAR_Z, 1.8, 2.04, 0.22, mats.wall);
+addBox('door frame left', -0.88, 1.22, CLASSROOM_REAR_Z - 0.12, 0.12, 2.44, 0.24, mats.doorFrame);
+addBox('door frame right', 0.88, 1.22, CLASSROOM_REAR_Z - 0.12, 0.12, 2.44, 0.24, mats.doorFrame);
+addBox('door frame top', 0, 2.44, CLASSROOM_REAR_Z - 0.12, 1.88, 0.14, 0.24, mats.doorFrame);
 const entryDoor = new THREE.Group();
-entryDoor.position.set(-0.82, 0, 6.94);
+entryDoor.position.set(-0.82, 0, CLASSROOM_REAR_Z - 0.06);
 entryDoor.rotation.y = 0.12; // Rest slightly ajar until a student enters.
 const doorLeaf = new THREE.Mesh(boxGeo, mats.door);
 doorLeaf.position.set(0.8, 1.18, 0);
@@ -120,20 +141,59 @@ entryDoor.add(doorHandle);
 scene.add(entryDoor);
 
 // Front teaching wall and a single usable board.
-addBox('board frame', 0, 2.55, -6.78, 4.9, 1.8, 0.16, mats.wood);
-const board = addBox('whiteboard', 0, 2.55, -6.66, 4.55, 1.48, 0.05, mats.board, true);
+addBox('board frame', 0, 2.62, -6.78, 5.9, 2.05, 0.16, mats.wood);
+const board = addBox('whiteboard', 0, 2.62, -6.66, 5.55, 1.72, 0.05, mats.board, true);
+// Projection screens flank the central writing board.
+const screenFrameMaterial = new THREE.MeshLambertMaterial({ color: '#9d8060' });
+const screenMaterial = new THREE.MeshLambertMaterial({ color: '#eee9d8', emissive: '#39372c', emissiveIntensity: 0.35 });
+const slideMaterial = new THREE.MeshBasicMaterial({ color: '#b7c9bc' });
+const screenCenters = [-4.25, 4.25];
+for (const x of screenCenters) {
+  addBox('projector screen frame', x, 2.62, -6.72, 1.82, 1.46, 0.12, screenFrameMaterial);
+  addBox('projector screen', x, 2.62, -6.645, 1.66, 1.3, 0.025, screenMaterial);
+  addBox('projected slide heading', x - 0.34, 3.02, -6.625, 0.72, 0.055, 0.012, slideMaterial);
+  addBox('projected slide diagram', x + 0.18, 2.52, -6.625, 0.82, 0.42, 0.012, slideMaterial);
+}
+function addProjectionBeam(sourceX, targetX) {
+  const source = new THREE.Vector3(sourceX, 4.02, -2.72);
+  const target = new THREE.Vector3(targetX, 2.62, -6.55);
+  const halfWidth = 0.82;
+  const halfHeight = 0.57;
+  const vertices = [
+    source.x - 0.07, source.y - 0.04, source.z, source.x + 0.07, source.y - 0.04, source.z,
+    source.x + 0.07, source.y + 0.04, source.z, source.x - 0.07, source.y + 0.04, source.z,
+    target.x - halfWidth, target.y - halfHeight, target.z, target.x + halfWidth, target.y - halfHeight, target.z,
+    target.x + halfWidth, target.y + halfHeight, target.z, target.x - halfWidth, target.y + halfHeight, target.z,
+  ];
+  const indices = [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7];
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: '#f4ecc5', transparent: true, opacity: 0.085, side: THREE.DoubleSide, depthWrite: false })));
+}
+for (let i = 0; i < screenCenters.length; i += 1) {
+  const x = screenCenters[i];
+  const projectorX = x < 0 ? -2.05 : 2.05;
+  addBox('projector ceiling mount', projectorX, 4.12, -2.72, 0.09, 0.22, 0.09, mats.metal);
+  addBox('ceiling projector', projectorX, 3.96, -2.72, 0.42, 0.2, 0.34, mats.lampHousing);
+  const lens = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshBasicMaterial({ color: '#e5edcf' }));
+  lens.position.set(projectorX, 3.96, -2.91);
+  scene.add(lens);
+  addProjectionBeam(projectorX, x);
+}
 // The teacher's station sits to the right of the board when viewed from the class.
 const studentChairs = [{ x: 4.9, z: -5.75, yaw: Math.PI }];
-const studentSeats = [];
-addBox('teacher desk top', 4.9, 0.92, -4.7, 1.5, 0.15, 0.85, mats.woodLight);
-for (const x of [4.3, 5.5]) for (const z of [-5, -4.4]) addBox('teacher desk leg', x, 0.43, z, 0.09, 0.85, 0.09, mats.metal);
-addBox('teacher chair seat', 4.9, 0.48, -5.75, 0.78, 0.1, 0.68, mats.wood);
-addBox('teacher chair back', 4.9, 0.88, -6.05, 0.78, 0.72, 0.1, mats.wood);
-for (const dx of [-0.31, 0.31]) for (const z of [-6, -5.5]) addBox('teacher chair leg', 4.9 + dx, 0.24, z, 0.055, 0.48, 0.055, mats.metal);
+addBox('teacher desk top', 4.9, 0.92 + TEACHING_PLATFORM_HEIGHT, -4.7, 1.5, 0.15, 0.85, mats.woodLight);
+for (const x of [4.3, 5.5]) for (const z of [-5, -4.4]) addBox('teacher desk leg', x, 0.43 + TEACHING_PLATFORM_HEIGHT, z, 0.09, 0.85, 0.09, mats.metal);
+addBox('teacher chair seat', 4.9, 0.48 + TEACHING_PLATFORM_HEIGHT, -5.75, 0.78, 0.1, 0.68, mats.wood);
+addBox('teacher chair back', 4.9, 0.88 + TEACHING_PLATFORM_HEIGHT, -6.05, 0.78, 0.72, 0.1, mats.wood);
+for (const dx of [-0.31, 0.31]) for (const z of [-6, -5.5]) addBox('teacher chair leg', 4.9 + dx, 0.24 + TEACHING_PLATFORM_HEIGHT, z, 0.055, 0.48, 0.055, mats.metal);
 
 // Five rows of four student desks, facing the board.
 const books = [];
-for (const z of [-4.3, -2.15, 0, 2.15, 4.3]) {
+for (const baseZ of [-4.3, -2.15, 0, 2.15, 4.3]) {
+  const z = baseZ + STUDENT_ROW_OFFSET;
   for (const x of [-3.3, -1.1, 1.1, 3.3]) {
     addBox('student desk', x, 0.83, z, 1.55, 0.12, 0.85, mats.woodLight);
     for (const dx of [-0.62, 0.62]) for (const dz of [-0.3, 0.3]) addBox('desk leg', x + dx, 0.42, z + dz, 0.07, 0.78, 0.07, mats.metal);
@@ -145,38 +205,30 @@ for (const z of [-4.3, -2.15, 0, 2.15, 4.3]) {
     for (const dx of [-0.29, 0.29]) for (const dz of [0.53, 1.02]) addBox('chair leg', x + dx, 0.24, z + dz, 0.055, 0.48, 0.055, mats.metal);
     const seat = { x, z: seatZ, yaw: 0 };
     studentChairs.push(seat);
-    studentSeats.push(seat);
   }
 }
 
 const classroomStudents = createClassroomStudents(scene, studentSeats, entryDoor);
 const network = new ClassroomNetwork();
-const remotePlayers = new RemotePlayerManager({ scale: 0.09 });
+const classroomAudio = new ClassroomAudio(network);
+const remotePlayers = new RemotePlayerManager({ scale: CLASSROOM_AVATAR_SCALE });
 scene.add(remotePlayers.group);
+const teacherAppearance = sanitizeAppearance({ name: 'Guru', skin: '#d99866', hairStyle: 'short', hairColor: '#242024', topColor: '#4d8266', bottomColor: '#394c57' });
+let localCctvAvatar = null;
+let localCctvAvatarKey = null;
 let networkRole = null;
 let lastNetworkPublish = 0;
 let remoteClassroomState = null;
-
-// Treat desks, legs, and chair parts as solid obstacles for the walking player.
-const playerRadius = 0.28;
-const furnitureColliders = scene.children
-  .filter((object) => /(?:student desk|desk leg|student chair|teacher desk|teacher chair)/.test(object.name))
-  .map((object) => ({
-    minX: object.position.x - object.scale.x / 2,
-    maxX: object.position.x + object.scale.x / 2,
-    minZ: object.position.z - object.scale.z / 2,
-    maxZ: object.position.z + object.scale.z / 2,
-    minY: object.position.y - object.scale.y / 2,
-    maxY: object.position.y + object.scale.y / 2,
-  }))
-  .filter((box) => box.minY < 1.65 && box.maxY > 0);
-function canWalkTo(x, z) {
-  return !furnitureColliders.some((box) => {
-    const closestX = THREE.MathUtils.clamp(x, box.minX, box.maxX);
-    const closestZ = THREE.MathUtils.clamp(z, box.minZ, box.maxZ);
-    return (x - closestX) ** 2 + (z - closestZ) ** 2 < playerRadius ** 2;
-  });
-}
+let networkPlayer = null;
+const networkPlayerSeats = new Map();
+const networkPlayers = new Map();
+const speakingPeers = new Map();
+const pendingChatMessages = new Map();
+const enteringNetworkPlayers = new Set();
+let playerEntry = null;
+let audioStatusTimer = null;
+let localChatMessage = null;
+let localChatUntil = 0;
 
 // The same free-form canvas is shown in the interaction window and on the classroom board.
 const boardCanvas = document.querySelector('#board-canvas');
@@ -185,51 +237,96 @@ const boardColor = '#354d48';
 const boardTexture = new THREE.CanvasTexture(boardCanvas);
 boardTexture.colorSpace = THREE.SRGBColorSpace;
 boardTexture.minFilter = THREE.LinearFilter;
-const boardSurface = new THREE.Mesh(new THREE.PlaneGeometry(4.36, 1.34), new THREE.MeshBasicMaterial({ map: boardTexture }));
-boardSurface.position.set(0, 2.55, -6.625); scene.add(boardSurface);
+const boardSurface = new THREE.Mesh(new THREE.PlaneGeometry(5.36, 1.56), new THREE.MeshBasicMaterial({ map: boardTexture }));
+boardSurface.position.set(0, 2.62, -6.625); scene.add(boardSurface);
 function refreshBoardTexture() { boardTexture.needsUpdate = true; }
 function fillBoard() { boardContext.fillStyle = boardColor; boardContext.fillRect(0, 0, boardCanvas.width, boardCanvas.height); refreshBoardTexture(); }
-function applyBoardSnapshot(data) {
-  if (!data || typeof data !== 'string' || !data.startsWith('data:image/')) return;
-  const image = new Image();
-  image.onload = () => { boardContext.drawImage(image, 0, 0, boardCanvas.width, boardCanvas.height); refreshBoardTexture(); };
-  image.src = data;
-}
 fillBoard();
-const savedBoard = localStorage.getItem('kelas-board-drawing');
-if (savedBoard) {
-  const savedImage = new Image();
-  savedImage.onload = () => { boardContext.drawImage(savedImage, 0, 0, boardCanvas.width, boardCanvas.height); refreshBoardTexture(); };
-  savedImage.src = savedBoard;
-}
 let activeColor = '#f4f1df';
 let erasing = false;
 let drawing = false;
 let previousPoint = null;
+let currentStrokeId = null;
+let boardTextMode = false;
+const activeBoardStrokes = new Map();
+function applyBoardOperation(operation, refresh = true) {
+  if (!operation) return;
+  if (operation.type === 'clear') {
+    fillBoard(); activeBoardStrokes.clear(); drawing = false; previousPoint = null; currentStrokeId = null;
+    return;
+  }
+  if (operation.type === 'start') {
+    const { id, point, color, width } = operation;
+    if (typeof id !== 'string' || !point) return;
+    boardContext.beginPath(); boardContext.arc(point.x, point.y, width / 2, 0, Math.PI * 2);
+    boardContext.fillStyle = color; boardContext.fill();
+    activeBoardStrokes.set(id, { point, color, width });
+  } else if (operation.type === 'point') {
+    const stroke = activeBoardStrokes.get(operation.id);
+    if (!stroke || !operation.point) return;
+    boardContext.beginPath(); boardContext.moveTo(stroke.point.x, stroke.point.y); boardContext.lineTo(operation.point.x, operation.point.y);
+    boardContext.lineWidth = stroke.width; boardContext.lineCap = 'round'; boardContext.lineJoin = 'round';
+    boardContext.strokeStyle = stroke.color; boardContext.stroke(); stroke.point = operation.point;
+  } else if (operation.type === 'text') {
+    boardContext.fillStyle = operation.color; boardContext.font = '500 36px "DM Sans", sans-serif';
+    boardContext.textBaseline = 'middle'; boardContext.fillText(operation.text, operation.point.x, operation.point.y, 1400);
+  } else if (operation.type === 'end') activeBoardStrokes.delete(operation.id);
+  if (refresh) refreshBoardTexture();
+}
+function restoreBoardStrokes(strokes = []) {
+  fillBoard(); activeBoardStrokes.clear(); drawing = false; previousPoint = null; currentStrokeId = null;
+  for (const stroke of strokes) {
+    if (stroke.type === 'text') { applyBoardOperation(stroke, false); continue; }
+    if (!stroke.points?.length) continue;
+    applyBoardOperation({ type: 'start', id: stroke.id, point: stroke.points[0], color: stroke.color, width: stroke.width }, false);
+    for (const point of stroke.points.slice(1)) applyBoardOperation({ type: 'point', id: stroke.id, point }, false);
+    if (!stroke.active) applyBoardOperation({ type: 'end', id: stroke.id }, false);
+  }
+  refreshBoardTexture();
+}
 function canvasPoint(event) {
   const rect = boardCanvas.getBoundingClientRect();
   return { x: (event.clientX - rect.left) * boardCanvas.width / rect.width, y: (event.clientY - rect.top) * boardCanvas.height / rect.height };
 }
 boardCanvas.addEventListener('pointerdown', (event) => {
+  if (!network.connected || !['teacher', 'player'].includes(networkRole)) return;
+  if (boardTextMode) {
+    const text = document.querySelector('#board-text').value.trim();
+    if (!text) { document.querySelector('#board-text').focus(); return; }
+    network.publishBoardOperation({ type: 'text', text, point: canvasPoint(event), color: activeColor });
+    boardTextMode = false; boardCanvas.classList.remove('is-text-mode');
+    document.querySelector('#board-text-mode').setAttribute('aria-pressed', 'false');
+    return;
+  }
   drawing = true; boardCanvas.setPointerCapture(event.pointerId);
   previousPoint = canvasPoint(event);
-  boardContext.beginPath(); boardContext.arc(previousPoint.x, previousPoint.y, 3.5, 0, Math.PI * 2);
-  boardContext.fillStyle = erasing ? boardColor : activeColor; boardContext.fill(); refreshBoardTexture();
+  currentStrokeId = `${network.sessionToken}:${crypto.randomUUID()}`;
+  const operation = { type: 'start', id: currentStrokeId, point: previousPoint, color: erasing ? boardColor : activeColor, width: erasing ? 30 : 8 };
+  network.publishBoardOperation(operation);
 });
 boardCanvas.addEventListener('pointermove', (event) => {
-  if (!drawing) return;
+  if (!drawing || !currentStrokeId) return;
   const point = canvasPoint(event);
-  boardContext.beginPath(); boardContext.moveTo(previousPoint.x, previousPoint.y); boardContext.lineTo(point.x, point.y);
-  boardContext.lineWidth = erasing ? 25 : 7; boardContext.lineCap = 'round'; boardContext.lineJoin = 'round';
-  boardContext.strokeStyle = erasing ? boardColor : activeColor; boardContext.stroke(); previousPoint = point; refreshBoardTexture();
+  if (Math.hypot(point.x - previousPoint.x, point.y - previousPoint.y) < 2.5) return;
+  const operation = { type: 'point', id: currentStrokeId, point };
+  network.publishBoardOperation(operation); previousPoint = point;
 });
 function finishDrawing() {
   if (!drawing) return;
-  drawing = false; previousPoint = null;
-  try { const snapshot = boardCanvas.toDataURL('image/webp', 0.82); localStorage.setItem('kelas-board-drawing', snapshot); network.publishBoard(snapshot); } catch { /* Storage may be disabled or full. */ }
+  drawing = false;
+  if (currentStrokeId) network.publishBoardOperation({ type: 'end', id: currentStrokeId });
+  currentStrokeId = null; previousPoint = null;
 }
 boardCanvas.addEventListener('pointerup', finishDrawing);
 boardCanvas.addEventListener('pointercancel', finishDrawing);
+document.querySelector('#board-text-mode').addEventListener('click', (event) => {
+  boardTextMode = !boardTextMode;
+  drawing = false; currentStrokeId = null; previousPoint = null;
+  erasing = false; document.querySelector('#eraser').setAttribute('aria-pressed', 'false');
+  event.currentTarget.setAttribute('aria-pressed', String(boardTextMode));
+  boardCanvas.classList.toggle('is-text-mode', boardTextMode);
+  if (boardTextMode) document.querySelector('#board-text').focus();
+});
 for (const swatch of document.querySelectorAll('.swatch')) {
   swatch.addEventListener('click', () => {
     activeColor = swatch.dataset.color; erasing = false;
@@ -241,10 +338,14 @@ document.querySelector('#eraser').addEventListener('click', (event) => {
   erasing = !erasing; event.currentTarget.setAttribute('aria-pressed', String(erasing));
   document.querySelectorAll('.swatch').forEach((button) => button.classList.remove('is-active'));
 });
-document.querySelector('#clear-board').addEventListener('click', () => { fillBoard(); localStorage.removeItem('kelas-board-drawing'); network.publishBoard(boardCanvas.toDataURL('image/webp', 0.82)); });
+document.querySelector('#clear-board').addEventListener('click', () => {
+  if (!network.connected || !['teacher', 'player'].includes(networkRole)) return;
+  network.publishBoardOperation({ type: 'clear' });
+});
 
 const keys = new Set();
 const start = document.querySelector('#start');
+const hud = document.querySelector('.hud');
 const controlsLabel = document.querySelector('#controls-label');
 const hint = document.querySelector('#hint');
 const hintLabel = document.querySelector('#hint-label');
@@ -252,14 +353,22 @@ const hintKey = document.querySelector('#hint-key');
 const moveStick = document.querySelector('#move-stick');
 const stickKnob = document.querySelector('#stick-knob');
 const jumpButton = document.querySelector('#jump-button');
-const addStudentButton = document.querySelector('#add-student');
 const viewToggle = document.querySelector('#view-toggle');
+const micToggle = document.querySelector('#mic-toggle');
+const micToggleLabel = document.querySelector('#mic-toggle-label');
+const chatToggle = document.querySelector('#chat-toggle');
+const chatComposer = document.querySelector('#chat-composer');
+const chatInput = document.querySelector('#chat-input');
+const chatCount = document.querySelector('#chat-count');
+const chatFeedback = document.querySelector('#chat-feedback');
+const audioStatus = document.querySelector('#audio-status');
 const cctvHelp = document.querySelector('#cctv-help');
 const lobbyStatus = document.querySelector('#lobby-status');
 const roomBadge = document.querySelector('#room-badge');
 const createClassButton = document.querySelector('#create-class');
 const joinClassForm = document.querySelector('#join-class');
 const classCodeInput = document.querySelector('#class-code');
+const playerNameInput = document.querySelector('#player-name');
 const modal = document.querySelector('#board-modal');
 const readerModal = document.querySelector('#reader-modal');
 let gameStarted = false;
@@ -267,6 +376,9 @@ let cctvMode = false;
 let savedPlayerCamera = null;
 let savedPlayerYaw = 0;
 let savedPlayerPitch = 0;
+let cctvHelpUntil = 0;
+let cctvHelpTimer = null;
+let chatHadPointerLock = false;
 let joystickX = 0;
 let joystickY = 0;
 let joystickPointerId = null;
@@ -277,28 +389,113 @@ let lookPointerId = null;
 let lastLookX = 0;
 let lastLookY = 0;
 if (touchControls) {
-  controlsLabel.innerHTML = '<span>joystick bergerak</span><i></i><span>geser layar untuk melihat</span><i></i><kbd>V</kbd><span>kamera CCTV</span>';
+      controlsLabel.innerHTML = '<span>sentuh kiri bawah untuk bergerak</span><i></i><span>geser layar untuk melihat</span><i></i><kbd>V</kbd><span>kamera CCTV</span>';
   hintKey.textContent = 'TAP';
 }
 const playerControlsMarkup = controlsLabel.innerHTML;
 document.querySelector('#close-board').addEventListener('click', closeBoard);
+function syncMicToggle() {
+  const enabled = classroomAudio.micEnabled;
+  const available = gameStarted && ['teacher', 'player'].includes(networkRole);
+  const label = enabled ? 'Matikan mikrofon' : 'Nyalakan mikrofon';
+  micToggle.hidden = !available;
+  micToggle.disabled = !network.connected;
+  micToggle.setAttribute('aria-pressed', String(enabled));
+  micToggle.setAttribute('aria-label', label);
+  micToggle.title = label;
+  micToggleLabel.textContent = enabled ? 'Mic aktif' : 'Mic mati';
+  const micShortcutState = controlsLabel.querySelector('#mic-shortcut-state');
+  if (micShortcutState) micShortcutState.textContent = enabled ? 'mic aktif' : 'mic mati';
+}
+function showAudioStatus(message) {
+  audioStatus.textContent = message;
+  audioStatus.hidden = false;
+  clearTimeout(audioStatusTimer);
+  audioStatusTimer = setTimeout(() => { audioStatus.hidden = true; }, 4200);
+}
+function applySpeakerState(peerId, speaking) {
+  speakingPeers.set(peerId, speaking);
+  if (peerId === network.sessionToken) {
+    if (localCctvAvatar?.voiceIndicator) localCctvAvatar.voiceIndicator.visible = speaking;
+    return;
+  }
+  const peer = classroomAudio.peers.get(peerId);
+  if (!peer) return;
+  const sceneId = peer.role === 'teacher' ? 'teacher' : peer.role === 'player' ? `player:${peer.id}` : null;
+  if (sceneId) remotePlayers.setPeerSpeaking(sceneId, speaking);
+}
+classroomAudio.addEventListener('speaking', event => applySpeakerState(event.detail.peerId, event.detail.speaking));
+classroomAudio.addEventListener('mic_state', () => syncMicToggle());
+classroomAudio.addEventListener('audio_error', event => showAudioStatus(event.detail.message));
+micToggle.addEventListener('click', async () => {
+  micToggle.disabled = true;
+  await classroomAudio.toggleMicrophone();
+  syncMicToggle();
+});
+function showCctvHelp() {
+  cctvHelpUntil = performance.now() + 5000;
+  clearTimeout(cctvHelpTimer);
+  cctvHelpTimer = setTimeout(() => {
+    if (performance.now() >= cctvHelpUntil) cctvHelp.hidden = true;
+  }, 5000);
+}
 function syncPlayingState() {
   const playing = touchControls ? gameStarted : document.pointerLockElement === renderer.domElement;
+  hud.hidden = !gameStarted || !modal.hidden || !readerModal.hidden;
   start.hidden = gameStarted;
-  moveStick.hidden = !touchControls || !gameStarted || cctvMode || !modal.hidden || !readerModal.hidden;
-  jumpButton.hidden = !touchControls || !gameStarted || cctvMode || !modal.hidden || !readerModal.hidden;
-  addStudentButton.hidden = !gameStarted || networkRole === 'cctv' || !modal.hidden || !readerModal.hidden;
-  viewToggle.hidden = !gameStarted || networkRole === 'cctv' || !modal.hidden || !readerModal.hidden;
-  viewToggle.textContent = cctvMode ? 'Kembali ke pemain' : 'Kamera CCTV';
+  moveStick.hidden = !touchControls || !gameStarted || cctvMode || !!playerEntry || !modal.hidden || !readerModal.hidden;
+  jumpButton.hidden = !touchControls || !gameStarted || cctvMode || !!playerEntry || !modal.hidden || !readerModal.hidden;
+  viewToggle.hidden = !gameStarted || networkRole === 'cctv' || !!playerEntry || !modal.hidden || !readerModal.hidden;
+  chatToggle.hidden = !gameStarted || !['teacher', 'player'].includes(networkRole) || !!playerEntry || !modal.hidden || !readerModal.hidden || !chatComposer.hidden;
+  chatToggle.setAttribute('aria-expanded', String(!chatComposer.hidden));
+  const viewLabel = cctvMode ? 'Kembali ke POV pemain' : 'Kamera CCTV';
+  viewToggle.querySelector('.view-toggle-label').textContent = viewLabel;
+  viewToggle.setAttribute('aria-label', viewLabel);
+  viewToggle.title = viewLabel;
   viewToggle.setAttribute('aria-pressed', String(cctvMode));
   controlsLabel.innerHTML = cctvMode
-    ? (touchControls ? '<span>geser untuk menoleh</span><i></i><span>cubit untuk zoom</span>' : '<span>seret untuk menoleh</span><i></i><span>scroll untuk zoom</span><i></i><kbd>V</kbd><span>kembali</span>')
+    ? (touchControls ? '<span>geser untuk menoleh</span><i></i><span>cubit untuk zoom</span>' : `<span class="control-group"><span>seret untuk menoleh</span></span><i></i><span class="control-group"><span>scroll untuk zoom</span></span>${networkRole === 'cctv' ? '' : '<i></i><span class="control-group"><kbd>V</kbd><span>kembali</span></span><i></i><span class="control-group"><kbd>M</kbd><span id="mic-shortcut-state">mic mati</span></span>'}`)
     : playerControlsMarkup;
-  cctvHelp.hidden = !cctvMode || !modal.hidden || !readerModal.hidden;
+  syncMicToggle();
+  cctvHelp.hidden = !cctvMode || !modal.hidden || !readerModal.hidden || performance.now() >= cctvHelpUntil;
   cctvHelp.textContent = touchControls ? 'Geser untuk menoleh · cubit untuk zoom' : 'Seret untuk menoleh · scroll untuk zoom';
   document.body.classList.toggle('cctv-mode', cctvMode);
   document.body.classList.toggle('playing', playing && !cctvMode && modal.hidden && readerModal.hidden);
 }
+function setChatComposer(open, restorePointerLock = true) {
+  if (open && (!gameStarted || !['teacher', 'player'].includes(networkRole) || !modal.hidden || !readerModal.hidden || playerEntry)) return;
+  if (open === !chatComposer.hidden) return;
+  if (open) {
+    chatHadPointerLock = !touchControls && document.pointerLockElement === renderer.domElement;
+    chatComposer.hidden = false;
+    chatFeedback.hidden = true;
+    syncPlayingState();
+    chatInput.focus();
+    if (chatHadPointerLock) document.exitPointerLock?.();
+  } else {
+    chatComposer.hidden = true;
+    syncPlayingState();
+    if (restorePointerLock && chatHadPointerLock) renderer.domElement.requestPointerLock?.();
+    chatHadPointerLock = false;
+  }
+}
+chatToggle.addEventListener('click', () => setChatComposer(true));
+chatInput.maxLength = MAX_CHAT_LENGTH;
+chatInput.addEventListener('input', () => { chatCount.textContent = `${chatInput.value.length}/${MAX_CHAT_LENGTH}`; });
+chatComposer.addEventListener('submit', event => {
+  event.preventDefault();
+  const text = chatInput.value.replace(/\s+/g, ' ').trim().slice(0, MAX_CHAT_LENGTH);
+  if (!text) return;
+  if (!network.connected) {
+    chatFeedback.textContent = 'Koneksi kelas terputus.';
+    chatFeedback.hidden = false;
+    return;
+  }
+  network.sendChatMessage(text);
+  chatInput.value = '';
+  chatCount.textContent = `0/${MAX_CHAT_LENGTH}`;
+  setChatComposer(false);
+});
 function setCctvMode(enabled) {
   if (networkRole === 'cctv') return;
   if (!gameStarted || !modal.hidden || !readerModal.hidden || enabled === cctvMode) return;
@@ -308,11 +505,14 @@ function setCctvMode(enabled) {
     savedPlayerYaw = yaw;
     savedPlayerPitch = pitch;
     cctvMode = true;
+    showCctvHelp();
     keys.clear();
     resetJoystick();
     if (!touchControls) document.exitPointerLock?.();
   } else {
     cctvMode = false;
+    cctvHelpUntil = 0;
+    clearTimeout(cctvHelpTimer);
     if (savedPlayerCamera) camera.position.copy(savedPlayerCamera);
     yaw = savedPlayerYaw;
     pitch = savedPlayerPitch;
@@ -415,52 +615,74 @@ function enterNetworkRoom(message) {
   networkRole = message.role;
   gameStarted = true;
   cctvMode = networkRole === 'cctv';
+  if (cctvMode) showCctvHelp();
+  roomBadge.dataset.role = networkRole;
   roomBadge.hidden = false;
-  roomBadge.textContent = networkRole === 'teacher' ? `GURU · KODE ${message.code}` : `CCTV · KELAS ${message.code}`;
+  roomBadge.textContent = networkRole === 'teacher' ? `GURU · KODE ${message.code}` : networkRole === 'player' ? `PEMAIN · KELAS ${message.code}` : message.full ? `KELAS PENUH · CCTV · ${message.code}` : `CCTV · KELAS ${message.code}`;
   start.hidden = true;
-  if (message.board) applyBoardSnapshot(message.board);
+  if (networkRole === 'player' && message.player) {
+    const { seat, id } = message.player;
+    const name = message.player.name || network.playerName || 'Pemain';
+    networkPlayer = { id, name, appearance: message.player.appearance || randomizeAppearance(true, name), seat };
+    const localSeat = studentSeats.find(candidate => candidate.x === seat.x && candidate.z === seat.z) || seat;
+    if (message.player.pose?.anim === 'entering') startPlayerEntry(localSeat);
+    else {
+      seatedChair = localSeat; isSeated = true; yaw = localSeat.yaw || 0; pitch = 0;
+      camera.position.set(localSeat.x, seatedCameraY(localSeat), localSeat.z);
+      classroomStudents.setSeatOccupied(localSeat, true);
+    }
+  }
+  if (networkRole) restoreBoardStrokes(message.boardStrokes || []);
   if (message.state) applyTeacherSnapshot(message.state);
+  syncRemotePlayers(message.players || []);
+  syncPlayerSeatReservations(message.players || []);
   if (networkRole === 'cctv') { cctvYawOffset = 0; cctvPitchOffset = 0; cctvFov = 84; }
   syncPlayingState();
 }
 network.addEventListener('room_joined', event => enterNetworkRoom(event.detail));
 network.addEventListener('teacher_state', event => applyTeacherSnapshot(event.detail.state));
-network.addEventListener('board_snapshot', event => applyBoardSnapshot(event.detail.data));
+network.addEventListener('player_joined', event => { syncRemotePlayer(event.detail.player); syncPlayerSeatReservations([...networkPlayers.values()]); });
+network.addEventListener('player_state', event => syncRemotePlayer(event.detail.player));
+network.addEventListener('player_left', event => {
+  remotePlayers.removePeer(`player:${event.detail.playerId}`);
+  speakingPeers.delete(event.detail.playerId);
+  networkPlayers.delete(event.detail.playerId);
+  enteringNetworkPlayers.delete(event.detail.playerId);
+  classroomStudents.setExternalEntrants(enteringNetworkPlayers.size);
+  syncPlayerSeatReservations([...networkPlayers.values()]);
+});
+network.addEventListener('board_operation', event => applyBoardOperation(event.detail.operation));
+network.addEventListener('chat_message', event => receiveChatMessage(event.detail));
+network.addEventListener('chat_error', event => {
+  chatFeedback.textContent = event.detail.message || 'Pesan tidak dapat dikirim.';
+  chatFeedback.hidden = false;
+  setTimeout(() => { chatFeedback.hidden = true; }, 3200);
+});
+network.addEventListener('board_error', event => {
+  restoreBoardStrokes(event.detail.boardStrokes || []);
+  lobbyStatus.textContent = event.detail.message;
+});
 network.addEventListener('peer_presence', event => {
-  if (networkRole === 'teacher') lobbyStatus.textContent = event.detail.peers?.cctv ? 'CCTV terhubung dan sedang melihat kelas.' : `Menunggu CCTV bergabung · kode ${network.code}`;
+  if (networkRole === 'teacher') {
+    const { players = 0, cctv = 0 } = event.detail.peers || {};
+    lobbyStatus.textContent = `${players} pemain · ${cctv} penonton CCTV`;
+  }
 });
 network.addEventListener('error', event => { lobbyStatus.textContent = event.detail.message; start.hidden = false; });
 network.addEventListener('disconnect', () => { if (networkRole) lobbyStatus.textContent = 'Koneksi terputus. Mencoba menyambungkan kembali…'; });
-network.addEventListener('room_closed', () => { networkRole = null; gameStarted = false; cctvMode = false; roomBadge.hidden = true; start.hidden = false; lobbyStatus.textContent = 'Kelas ditutup karena guru terputus.'; syncPlayingState(); });
-createClassButton.addEventListener('click', () => { lobbyStatus.textContent = 'Membuat kelas…'; network.createRoom(); });
-joinClassForm.addEventListener('submit', event => { event.preventDefault(); const code = classCodeInput.value.trim().toUpperCase(); if (code.length !== 6) { lobbyStatus.textContent = 'Masukkan kode kelas 6 karakter.'; return; } lobbyStatus.textContent = 'Menghubungkan ke kelas…'; network.joinRoom(code); });
+network.addEventListener('room_closed', () => {
+  networkRole = null; gameStarted = false; cctvMode = false; speakingPeers.clear();
+  roomBadge.hidden = true; start.hidden = false;
+  lobbyStatus.textContent = 'Kelas ditutup karena guru terputus.';
+  syncPlayingState();
+});
+createClassButton.addEventListener('click', () => { classroomAudio.preparePlayback(); lobbyStatus.textContent = 'Membuat kelas…'; network.createRoom(); });
+joinClassForm.addEventListener('submit', event => { event.preventDefault(); const code = classCodeInput.value.trim().toUpperCase(); if (code.length !== 6) { lobbyStatus.textContent = 'Masukkan kode kelas 6 karakter.'; return; } const mode = event.submitter?.value === 'cctv' ? 'cctv' : 'player'; classroomAudio.preparePlayback(); lobbyStatus.textContent = 'Menghubungkan ke kelas…'; network.joinRoom(code, playerNameInput.value.trim(), mode); });
 network.resumeSaved();
 renderer.domElement.addEventListener('click', () => {
   if (!touchControls && gameStarted && !cctvMode && document.pointerLockElement !== renderer.domElement && modal.hidden && readerModal.hidden) {
     renderer.domElement.requestPointerLock?.();
   }
-});
-let lastStudentButtonLabel = '';
-let lastStudentButtonDisabled = null;
-function syncStudentButton() {
-  const { emptySeats, entering } = classroomStudents.getStatus();
-  const label = entering ? 'Murid sedang masuk…' : emptySeats ? `＋ Masukkan murid · ${emptySeats}` : 'Kelas penuh';
-  const disabled = entering || emptySeats === 0;
-  if (label !== lastStudentButtonLabel) {
-    addStudentButton.textContent = label;
-    lastStudentButtonLabel = label;
-  }
-  if (disabled !== lastStudentButtonDisabled) {
-    addStudentButton.disabled = disabled;
-    lastStudentButtonDisabled = disabled;
-  }
-}
-addStudentButton.addEventListener('click', (event) => {
-  event.preventDefault();
-  event.stopPropagation();
-  classroomStudents.addStudent();
-  syncStudentButton();
-  if (!touchControls) renderer.domElement.requestPointerLock?.();
 });
 document.addEventListener('pointerlockchange', () => {
   syncPlayingState();
@@ -470,19 +692,35 @@ let seatedChair = null;
 document.addEventListener('keydown', (event) => {
   if (event.code === 'KeyE' && event.repeat) return;
   if (event.code === 'KeyV' && event.repeat) return;
+  if (event.code === 'KeyM' && event.repeat) return;
+  if (event.code === 'Enter' && event.repeat) return;
+  if (event.code === 'Escape' && !chatComposer.hidden) { event.preventDefault(); setChatComposer(false); return; }
+  if (event.code === 'Escape' && !modal.hidden) closeBoard();
+  if (event.code === 'Escape' && !readerModal.hidden) learning.close();
+  const target = event.target;
+  const isEditingText = target instanceof HTMLElement && (
+    target.matches('input, textarea, select') || target.isContentEditable
+  );
+  if (!isEditingText && event.code === 'Enter' && gameStarted && ['teacher', 'player'].includes(networkRole) && chatComposer.hidden && modal.hidden && readerModal.hidden && !playerEntry) {
+    event.preventDefault();
+    setChatComposer(true);
+    return;
+  }
   const overlayOpen = !modal.hidden || !readerModal.hidden;
-  if (!overlayOpen && event.code === 'KeyV' && networkRole !== 'cctv') {
+  if (isEditingText || !gameStarted || (!touchControls && document.pointerLockElement !== renderer.domElement)) return;
+  if (!overlayOpen && !playerEntry && event.code === 'KeyV' && networkRole !== 'cctv') {
     event.preventDefault();
     setCctvMode(!cctvMode);
   }
-  if (!overlayOpen && !cctvMode && ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code)) { keys.add(event.code); event.preventDefault(); }
-  if (event.code === 'Escape' && !modal.hidden) closeBoard();
-  if (event.code === 'Escape' && !readerModal.hidden) learning.close();
-  if (!overlayOpen && !cctvMode && event.code === 'Space') {
+  if (!overlayOpen && !playerEntry && !cctvMode && ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code)) { keys.add(event.code); event.preventDefault(); }
+  if (!overlayOpen && !playerEntry && event.code === 'KeyM' && ['teacher', 'player'].includes(networkRole)) {
+    event.preventDefault(); micToggle.click();
+  }
+  if (!overlayOpen && !playerEntry && !cctvMode && event.code === 'Space') {
     event.preventDefault();
     if (!event.repeat) triggerJump();
   }
-  if (!overlayOpen && !cctvMode && event.code === 'KeyE') activateContextAction();
+  if (!overlayOpen && !playerEntry && !cctvMode && event.code === 'KeyE') activateContextAction();
 });
 document.addEventListener('keyup', (event) => keys.delete(event.code));
 document.addEventListener('mousemove', (event) => {
@@ -491,19 +729,192 @@ document.addEventListener('mousemove', (event) => {
   pitch = THREE.MathUtils.clamp(pitch - event.movementY * 0.0018, -1.15, 1.15);
 });
 let yaw = 0, pitch = 0, nearBoard = false, nearBook = null, nearChair = null;
+function seatedAvatarRootY(seat) {
+  return seat?.x === 4.9 && seat?.z === -5.75 ? TEACHER_SEATED_AVATAR_ROOT_Y : SEATED_AVATAR_ROOT_Y;
+}
+function floorHeightAt(x, z) {
+  if (x < -5.75 || x > 5.75 || z < -7 || z > TEACHING_RAMP_END_Z) return 0;
+  if (z <= TEACHING_PLATFORM_END_Z) return TEACHING_PLATFORM_HEIGHT;
+  const rampProgress = (TEACHING_RAMP_END_Z - z) / (TEACHING_RAMP_END_Z - TEACHING_PLATFORM_END_Z);
+  return TEACHING_PLATFORM_HEIGHT * rampProgress;
+}
+function seatedCameraY(seat) {
+  return 1.48 + (seat?.x === 4.9 && seat?.z === -5.75 ? TEACHING_PLATFORM_HEIGHT : 0);
+}
 const clock = new THREE.Clock();
+function startPlayerEntry(seat) {
+  const aisleZ = seat.z + 0.65;
+  const sideX = seat.x - Math.sign(seat.x) * 0.72;
+  playerEntry = { seat, path: [{ x: 0, z: aisleZ }, { x: sideX, z: aisleZ }, { x: sideX, z: seat.z }, { x: seat.x, z: seat.z }], waypoint: 0 };
+  keys.clear(); resetJoystick();
+  isSeated = false; seatedChair = seat; yaw = 0; pitch = 0;
+  camera.position.set(0, 1.65, CLASSROOM_REAR_Z - 0.85);
+  if (networkPlayer?.id) enteringNetworkPlayers.add(networkPlayer.id);
+  classroomStudents.setExternalEntrants(enteringNetworkPlayers.size);
+}
+function updatePlayerEntry(dt) {
+  if (!playerEntry) return;
+  const target = playerEntry.path[playerEntry.waypoint];
+  if (!target) {
+    const seat = playerEntry.seat;
+    camera.position.set(seat.x, seatedCameraY(seat), seat.z);
+    yaw = seat.yaw || 0; pitch = 0; isSeated = true; seatedChair = seat;
+    classroomStudents.setSeatOccupied(seat, true);
+    playerEntry = null;
+    if (networkPlayer?.id) enteringNetworkPlayers.delete(networkPlayer.id);
+    classroomStudents.setExternalEntrants(enteringNetworkPlayers.size);
+    syncPlayingState();
+    return;
+  }
+  const dx = target.x - camera.position.x;
+  const dz = target.z - camera.position.z;
+  const distance = Math.hypot(dx, dz);
+  if (distance < 0.06) { playerEntry.waypoint += 1; return; }
+  const step = Math.min(distance, 1.85 * dt);
+  const targetYaw = Math.atan2(-dx, -dz);
+  const turn = THREE.MathUtils.euclideanModulo(targetYaw - yaw + Math.PI, Math.PI * 2) - Math.PI;
+  yaw += turn * Math.min(1, dt * 9);
+  const nextX = camera.position.x + dx / distance * step;
+  const nextZ = camera.position.z + dz / distance * step;
+  const ignoredSeat = playerEntry.seat;
+  if (canWalkTo(nextX, nextZ, 0.28, ignoredSeat)) {
+    camera.position.x = nextX;
+    camera.position.z = nextZ;
+  } else {
+    if (canWalkTo(nextX, camera.position.z, 0.28, ignoredSeat)) camera.position.x = nextX;
+    if (canWalkTo(camera.position.x, nextZ, 0.28, ignoredSeat)) camera.position.z = nextZ;
+  }
+}
+function applyPendingChat(peerId) {
+  const pending = pendingChatMessages.get(peerId);
+  if (!pending) return;
+  if (remotePlayers.setPeerChatMessage(peerId, pending.text, pending.time, CHAT_BUBBLE_DURATION)) pendingChatMessages.delete(peerId);
+}
+function receiveChatMessage(message) {
+  if (!message?.id || typeof message.text !== 'string') return;
+  const text = message.text.replace(/\s+/g, ' ').trim().slice(0, MAX_CHAT_LENGTH);
+  if (!text) return;
+  if (message.id === network.sessionToken) {
+    localChatMessage = text;
+    localChatUntil = clock.elapsedTime + CHAT_BUBBLE_DURATION;
+    return;
+  }
+  const peerId = message.role === 'teacher' ? 'teacher' : message.role === 'player' ? `player:${message.id}` : null;
+  if (!peerId) return;
+  const sentAt = clock.elapsedTime;
+  if (!remotePlayers.setPeerChatMessage(peerId, text, sentAt, CHAT_BUBBLE_DURATION)) {
+    pendingChatMessages.set(peerId, { text, time: sentAt });
+  }
+}
 function applyTeacherSnapshot(state) {
   if (!state?.teacher) return;
   const teacher = state.teacher;
-  const pose = { id: 'teacher', x: teacher.x, y: teacher.y || 0, z: teacher.z, yaw: teacher.yaw, pitch: teacher.pitch, anim: teacher.anim || (teacher.moving ? 'walk' : 'idle') };
-  if (remotePlayers.peers.has('teacher')) remotePlayers.updatePeerPose(pose);
-  else remotePlayers.upsertPeer({ ...pose, name: 'Guru', appearance: sanitizeAppearance({ name: 'Guru', skin: '#d99866', hairStyle: 'short', hairColor: '#242024', topColor: '#4d8266', bottomColor: '#394c57' }) });
+  if (networkRole !== 'teacher') {
+    const pose = { id: 'teacher', x: teacher.x, y: teacher.y || 0, z: teacher.z, yaw: teacher.yaw, pitch: teacher.pitch, anim: teacher.anim || (teacher.moving ? 'walk' : 'idle') };
+    if (remotePlayers.peers.has('teacher')) remotePlayers.updatePeerPose(pose);
+    else remotePlayers.upsertPeer({ ...pose, name: 'Guru', appearance: teacherAppearance });
+    applyPendingChat('teacher');
+    const audioPeer = [...classroomAudio.peers.values()].find(peer => peer.role === 'teacher');
+    if (audioPeer) remotePlayers.setPeerSpeaking('teacher', speakingPeers.get(audioPeer.id) || false);
+  }
   remoteClassroomState = state.classroom || null;
-  if (remoteClassroomState) classroomStudents.applyNetworkState(remoteClassroomState);
+  if (remoteClassroomState && networkRole !== 'teacher') classroomStudents.applyNetworkState(remoteClassroomState);
+}
+function syncRemotePlayer(player) {
+  if (!player?.id) return;
+  syncNetworkPlayerEntry(player);
+  if (networkRole === 'player' && player.id === networkPlayer?.id) return;
+  const previous = networkPlayers.get(player.id);
+  const pose = player.pose || {};
+  const peerId = `player:${player.id}`;
+  const remotePose = { id: peerId, x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, pitch: pose.pitch, anim: pose.anim === 'entering' ? 'walk' : pose.anim || 'idle' };
+  if (!previous) {
+    remotePlayers.upsertPeer({ ...remotePose, name: player.name, appearance: sanitizeAppearance(player.appearance || { name: player.name }) });
+  } else {
+    if (player.appearance && !previous.appearance) remotePlayers.updatePeerProfile(peerId, player.name, sanitizeAppearance(player.appearance));
+    remotePlayers.updatePeerPose(remotePose);
+  }
+  networkPlayers.set(player.id, player);
+  remotePlayers.setPeerSpeaking(peerId, speakingPeers.get(player.id) || false);
+  applyPendingChat(peerId);
+}
+function syncRemotePlayers(players) {
+  const seen = new Set();
+  for (const player of players) { seen.add(player.id); syncRemotePlayer(player); }
+  for (const id of networkPlayers.keys()) {
+    if (seen.has(id) || (networkRole === 'player' && id === networkPlayer?.id)) continue;
+    remotePlayers.removePeer(`player:${id}`); networkPlayers.delete(id); enteringNetworkPlayers.delete(id);
+  }
+  classroomStudents.setExternalEntrants(enteringNetworkPlayers.size);
+}
+function updateLocalCctvAvatar(dt, time) {
+  const shouldShow = cctvMode && savedPlayerCamera && ['teacher', 'player'].includes(networkRole);
+  if (!shouldShow) {
+    if (localCctvAvatar) localCctvAvatar.root.visible = false;
+    return;
+  }
+
+  const name = networkRole === 'teacher' ? 'Guru' : networkPlayer?.name || 'Pemain';
+  const appearance = networkRole === 'teacher' ? teacherAppearance : networkPlayer?.appearance;
+  if (!appearance) return;
+  const key = `${networkRole}:${name}:${JSON.stringify(appearance)}`;
+  if (localCctvAvatarKey !== key) {
+    if (localCctvAvatar) {
+      scene.remove(localCctvAvatar.root);
+      localCctvAvatar.voiceIndicator?.material.map?.dispose();
+      localCctvAvatar.voiceIndicator?.material.dispose();
+      localCctvAvatar.chatBubble?.dispose();
+      localCctvAvatar.dispose();
+    }
+    localCctvAvatar = buildCharacterAvatarRig(appearance, { scale: CLASSROOM_AVATAR_SCALE, castShadow: true });
+    const nameplate = createCharacterNameplate(name, appearance, CLASSROOM_AVATAR_SCALE);
+    if (nameplate) localCctvAvatar.root.add(nameplate);
+    localCctvAvatar.voiceIndicator = createVoiceIndicator(localCctvAvatar.root, appearance, CLASSROOM_AVATAR_SCALE, nameplate);
+    localCctvAvatar.chatBubble = createChatBubble(localCctvAvatar.root, localCctvAvatar.voiceIndicator, CLASSROOM_AVATAR_SCALE);
+    localCctvAvatar.chatMessage = null;
+    scene.add(localCctvAvatar.root);
+    localCctvAvatarKey = key;
+  }
+
+  localCctvAvatar.root.visible = true;
+  localCctvAvatar.voiceIndicator.visible = speakingPeers.get(network.sessionToken) || false;
+  const currentChatMessage = time < localChatUntil ? localChatMessage : null;
+  if (currentChatMessage !== localCctvAvatar.chatMessage) {
+    if (currentChatMessage) localCctvAvatar.chatBubble.setMessage(currentChatMessage);
+    else localCctvAvatar.chatBubble.hide();
+    localCctvAvatar.chatMessage = currentChatMessage;
+  }
+  localCctvAvatar.root.position.set(savedPlayerCamera.x, isSeated ? seatedAvatarRootY(seatedChair) : floorHeightAt(savedPlayerCamera.x, savedPlayerCamera.z), savedPlayerCamera.z);
+  localCctvAvatar.applyPose({ dt, t: time, yaw: savedPlayerYaw, pitch: savedPlayerPitch, anim: isSeated ? 'sit' : 'idle' });
+}
+function syncNetworkPlayerEntry(player) {
+  if (!player?.id) return;
+  if (player.pose?.anim === 'entering') enteringNetworkPlayers.add(player.id);
+  else enteringNetworkPlayers.delete(player.id);
+  classroomStudents.setExternalEntrants(enteringNetworkPlayers.size);
+}
+function syncPlayerSeatReservations(players) {
+  const desired = new Map();
+  if (networkRole !== 'cctv') {
+    for (const player of players) {
+      if (networkRole === 'player' && player.id === networkPlayer?.id) continue;
+      if (player.seat) desired.set(player.id, player.seat);
+    }
+  }
+  for (const [id, oldSeat] of networkPlayerSeats) {
+    const nextSeat = desired.get(id);
+    if (!nextSeat || nextSeat.x !== oldSeat.x || nextSeat.z !== oldSeat.z) classroomStudents.setSeatOccupied(oldSeat, false);
+  }
+  for (const [id, seat] of desired) {
+    const oldSeat = networkPlayerSeats.get(id);
+    if (!oldSeat || oldSeat.x !== seat.x || oldSeat.z !== seat.z) classroomStudents.setSeatOccupied(seat, true);
+  }
+  networkPlayerSeats.clear();
+  for (const [id, seat] of desired) networkPlayerSeats.set(id, seat);
 }
 function triggerJump() {
   const playing = touchControls ? gameStarted : document.pointerLockElement === renderer.domElement;
-  if (!playing || cctvMode || isSeated || !modal.hidden || !readerModal.hidden || jumpStartedAt !== null) return;
+  if (!playing || cctvMode || playerEntry || isSeated || !modal.hidden || !readerModal.hidden || jumpStartedAt !== null) return;
   const time = clock.elapsedTime;
   if (time < nextJumpAt) return;
   jumpStartedAt = time;
@@ -524,7 +935,7 @@ function updateJump(time) {
       jumpOffset = 4 * 0.42 * t * (1 - t);
     }
   }
-  camera.position.y = (isSeated ? 1.48 : 1.65) + jumpOffset;
+  camera.position.y = (isSeated ? seatedCameraY(seatedChair) : 1.65 + floorHeightAt(camera.position.x, camera.position.z)) + jumpOffset;
 }
 jumpButton.addEventListener('click', (event) => {
   event.preventDefault();
@@ -538,22 +949,25 @@ const centerRay = new THREE.Raycaster();
 let lastFrame = 0;
 
 function activateContextAction() {
+  if (playerEntry) return;
   if (!modal.hidden || !readerModal.hidden) return;
-  if (nearBoard) {
+  if (nearBoard && !isSeated && !playerEntry && ['teacher', 'player'].includes(networkRole)) {
     keys.clear(); modal.hidden = false; document.exitPointerLock?.(); refreshBoardTexture(); syncPlayingState();
   } else if (nearBook) {
     learning.openCatalog();
   } else if (nearChair || isSeated) {
     if (isSeated) {
+      const exitPosition = findSeatExitPosition(seatedChair);
+      if (!exitPosition) return;
       stopJump();
       classroomStudents.setSeatOccupied(seatedChair, false);
-      camera.position.set(seatedChair.x, 1.65, seatedChair.z + Math.cos(yaw) * 0.72);
+      camera.position.set(exitPosition.x, 1.65 + floorHeightAt(exitPosition.x, exitPosition.z), exitPosition.z);
       isSeated = false; seatedChair = null;
     } else {
       stopJump();
       seatedChair = nearChair;
       classroomStudents.setSeatOccupied(seatedChair, true);
-      camera.position.set(seatedChair.x, 1.48, seatedChair.z);
+      camera.position.set(seatedChair.x, seatedCameraY(seatedChair), seatedChair.z);
       yaw = seatedChair.yaw; pitch = 0; isSeated = true;
     }
   }
@@ -581,15 +995,31 @@ function resetJoystick() {
   joystickX = 0; joystickY = 0;
   stickKnob.style.transform = 'translate(0, 0)';
   moveStick.classList.remove('is-active');
+  moveStick.classList.add('is-idle');
+  moveStick.style.left = '';
+  moveStick.style.top = '';
+  moveStick.style.bottom = '';
 }
-moveStick.addEventListener('pointerdown', (event) => {
-  event.preventDefault(); event.stopPropagation();
+function beginJoystick(event, floating = false) {
   if (joystickPointerId !== null) return;
+  if (moveStick.hidden) return;
+  event.preventDefault();
+  if (floating) event.stopPropagation();
+  if (floating) {
+    const size = moveStick.offsetWidth;
+    const centerX = THREE.MathUtils.clamp(event.clientX, size / 2, innerWidth - size / 2);
+    const centerY = THREE.MathUtils.clamp(event.clientY, size / 2, innerHeight - size / 2);
+    moveStick.style.left = `${centerX - size / 2}px`;
+    moveStick.style.top = `${centerY - size / 2}px`;
+    moveStick.style.bottom = 'auto';
+  }
   joystickPointerId = event.pointerId;
+  moveStick.classList.remove('is-idle');
   moveStick.classList.add('is-active');
   moveStick.setPointerCapture(event.pointerId);
   updateJoystick(event.clientX, event.clientY);
-});
+}
+moveStick.addEventListener('pointerdown', event => beginJoystick(event));
 moveStick.addEventListener('pointermove', (event) => {
   if (event.pointerId !== joystickPointerId) return;
   event.preventDefault(); updateJoystick(event.clientX, event.clientY);
@@ -599,6 +1029,11 @@ for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) mo
 });
 renderer.domElement.addEventListener('pointerdown', (event) => {
   if (event.pointerType !== 'touch' || !touchControls || !gameStarted || cctvMode || !modal.hidden || !readerModal.hidden) return;
+  if (playerEntry) return;
+  if (event.clientX <= innerWidth * 0.5 && event.clientY >= innerHeight * (2 / 3)) {
+    beginJoystick(event, true);
+    return;
+  }
   lookPointerId = event.pointerId; lastLookX = event.clientX; lastLookY = event.clientY;
   renderer.domElement.setPointerCapture(event.pointerId);
   event.preventDefault();
@@ -621,7 +1056,7 @@ function animate(now) {
   const dt = Math.min(clock.getDelta(), 0.05);
   classroomStudents.update(dt, clock.elapsedTime);
   remotePlayers.step(dt, clock.elapsedTime);
-  syncStudentButton();
+  updateLocalCctvAvatar(dt, clock.elapsedTime);
   outdoorView.update(dt, clock.elapsedTime);
   if (cctvMode) {
     camera.position.copy(cctvPosition);
@@ -635,7 +1070,10 @@ function animate(now) {
     );
     camera.lookAt(cctvLookTarget);
   } else {
-    updateJump(clock.elapsedTime);
+    camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
+  }
+  if (networkRole === 'player' && playerEntry && !cctvMode) {
+    updatePlayerEntry(dt);
     camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
   }
   forward.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -643,22 +1081,39 @@ function animate(now) {
   const moveForward = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) + joystickY;
   const moveRight = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + joystickX;
   direction.addScaledVector(forward, moveForward).addScaledVector(right, moveRight);
-  if (!cctvMode && direction.lengthSq() && !isSeated) {
+  if (gameStarted && !cctvMode && !playerEntry && direction.lengthSq() && !isSeated) {
     direction.normalize().multiplyScalar(3.3 * dt);
     const nextX = THREE.MathUtils.clamp(camera.position.x + direction.x, -5.55, 5.55);
-    const nextZ = THREE.MathUtils.clamp(camera.position.z + direction.z, -6.55, 6.55);
+    const nextZ = THREE.MathUtils.clamp(camera.position.z + direction.z, -6.55, CLASSROOM_REAR_Z - 0.45);
     if (canWalkTo(nextX, camera.position.z)) camera.position.x = nextX;
     if (canWalkTo(camera.position.x, nextZ)) camera.position.z = nextZ;
   }
+  if (!cctvMode) updateJump(clock.elapsedTime);
+  const actorPosition = cctvMode && savedPlayerCamera ? savedPlayerCamera : camera.position;
+  const actorYaw = cctvMode ? savedPlayerYaw : yaw;
+  const actorPitch = cctvMode ? savedPlayerPitch : pitch;
+  const actorMoving = !cctvMode && direction.lengthSq() > 0.001;
   if (networkRole === 'teacher' && now - lastNetworkPublish > 100) {
     lastNetworkPublish = now;
     network.publishState({
-      teacher: { x: camera.position.x, y: jumpOffset, z: camera.position.z, yaw, pitch, moving: direction.lengthSq() > 0.001, anim: isSeated ? 'sit' : jumpOffset > 0.04 ? 'jump' : direction.lengthSq() > 0.001 ? 'walk' : 'idle' },
+      teacher: { x: actorPosition.x, y: isSeated ? seatedAvatarRootY(seatedChair) : floorHeightAt(actorPosition.x, actorPosition.z) + (cctvMode ? 0 : jumpOffset), z: actorPosition.z, yaw: actorYaw, pitch: actorPitch, moving: actorMoving, anim: isSeated ? 'sit' : !cctvMode && jumpOffset > 0.04 ? 'jump' : actorMoving ? 'walk' : 'idle' },
       classroom: classroomStudents.getNetworkState(),
+    });
+  } else if (networkRole === 'player' && networkPlayer && now - lastNetworkPublish > 100) {
+    lastNetworkPublish = now;
+    network.publishPlayerState({
+      name: networkPlayer.name,
+      appearance: networkPlayer.appearance,
+      pose: {
+        x: actorPosition.x, y: isSeated ? seatedAvatarRootY(seatedChair) : floorHeightAt(actorPosition.x, actorPosition.z) + (cctvMode ? 0 : jumpOffset), z: actorPosition.z, yaw: actorYaw, pitch: actorPitch,
+        anim: playerEntry ? 'entering' : isSeated ? 'sit' : !cctvMode && jumpOffset > 0.04 ? 'jump' : actorMoving ? 'walk' : 'idle',
+      },
     });
   }
   centerRay.setFromCamera(new THREE.Vector2(0, 0), camera);
-  nearBoard = camera.position.distanceTo(board.position) < 5 && centerRay.intersectObject(board).length > 0;
+  const nearestBoardX = THREE.MathUtils.clamp(camera.position.x, -2.6, 2.6);
+  const boardDistance = Math.hypot(camera.position.x - nearestBoardX, camera.position.z + 6.625);
+  nearBoard = !isSeated && !playerEntry && boardDistance <= 2.3 && centerRay.intersectObject(board).length > 0;
   const bookHit = centerRay.intersectObjects(books, false)[0]?.object;
   nearBook = bookHit && camera.position.distanceTo(bookHit.position) < 2.8 ? bookHit : null;
   nearChair = null;
@@ -671,7 +1126,7 @@ function animate(now) {
     }
   }
   hintLabel.textContent = nearBoard ? 'Buka papan tulis' : nearBook ? 'Baca buku' : isSeated ? 'Berdiri' : 'Duduk';
-  hint.hidden = cctvMode || (!nearBoard && !nearBook && !nearChair && !isSeated) || (!touchControls && document.pointerLockElement !== renderer.domElement) || (touchControls && !gameStarted) || !modal.hidden || !readerModal.hidden;
+  hint.hidden = cctvMode || !!playerEntry || (!nearBoard && !nearBook && !nearChair && !isSeated) || (!touchControls && document.pointerLockElement !== renderer.domElement) || (touchControls && !gameStarted) || !modal.hidden || !readerModal.hidden;
   renderer.render(scene, camera);
 }
 requestAnimationFrame(animate);

@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "node server.js",
+    "cert:local": "bash scripts/create-local-cert.sh",
+    "dev:https": "HTTPS_CERT=certs/iklass.pem HTTPS_KEY=certs/iklass-key.pem node server.js",
     "build": "vite build",
     "start": "NODE_ENV=production node server.js"
   },

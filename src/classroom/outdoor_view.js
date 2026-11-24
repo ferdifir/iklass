@@ -118,10 +118,10 @@ function makeTree(scene, z, kind, scale = 1) {
 
 export function createOutdoorView(scene) {
   const backdrop = new THREE.Mesh(
-    new THREE.PlaneGeometry(14, 4.4),
+    new THREE.PlaneGeometry(17.5, 4.4),
     new THREE.MeshBasicMaterial({ map: makeBackdropTexture(), side: THREE.DoubleSide }),
   );
-  backdrop.position.set(-8.2, 2.2, 0);
+  backdrop.position.set(-8.2, 2.2, 1.75);
   backdrop.rotation.y = Math.PI / 2;
   scene.add(backdrop);
 
@@ -134,19 +134,22 @@ export function createOutdoorView(scene) {
     makeTree(scene, 2.75, 'pine', 1.18),
     makeTree(scene, 4.35, 'round', 1.05),
     makeTree(scene, 5.1, 'pine', 1.12),
+    makeTree(scene, 7.35, 'round', 1.08),
+    makeTree(scene, 9.15, 'pine', 1.14),
   ];
   const clouds = [
     makeCloud(scene, -5.1, 2.9, 0.045, 0.2),
     makeCloud(scene, -1.5, 3.25, -0.035, 1.4),
     makeCloud(scene, 2.7, 2.85, 0.04, 2.8),
     makeCloud(scene, 5.4, 3.15, -0.03, 4.1),
+    makeCloud(scene, 8.1, 2.95, 0.035, 5.3),
   ];
 
   function update(dt, time) {
     for (const cloud of clouds) {
       cloud.position.z += cloud.userData.speed * dt;
-      if (cloud.position.z > 7.5) cloud.position.z = -7.5;
-      if (cloud.position.z < -7.5) cloud.position.z = 7.5;
+      if (cloud.position.z > 10.5) cloud.position.z = -8.5;
+      if (cloud.position.z < -8.5) cloud.position.z = 10.5;
       cloud.position.y = cloud.userData.baseY + Math.sin(time * 0.35 + cloud.userData.phase) * 0.025;
     }
   }

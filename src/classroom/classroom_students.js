@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import {
-  AVATAR_OPTIONS,
   buildCharacterAvatarRig,
   createCharacterNameplate,
   sanitizeAppearance,
 } from '../characters/vendor/character_system.js';
+import { CLASSROOM_AVATAR_SCALE, CLASSROOM_SEAT_HEIGHT, SEATED_AVATAR_ROOT_Y } from './furniture_collision.js';
 
 const IDLE_ACTIONS = ['scratch', 'yawn', 'pen', 'look', 'stretch'];
-const STUDENT_NAMES = ['Alya', 'Bima', 'Citra', 'Daffa', 'Gita', 'Hana', 'Ilham', 'Jihan', 'Kirana', 'Lala', 'Miko', 'Nadia', 'Oki', 'Putri', 'Rafi', 'Salsa', 'Tio', 'Vina', 'Wawan', 'Zahra', 'Arga', 'Dina', 'Fajar', 'Nisa'];
 const CHAT_MESSAGES = [
   'Halaman berapa, ya?',
   'Ada PR buat besok?',
@@ -22,9 +21,8 @@ const CHAT_MESSAGES = [
   'Kamu sudah selesai?',
   'Aku suka soal yang ini.'
 ];
-const STUDENT_SCALE = 0.09;
-const CHAIR_HEIGHT = 0.48;
-const ENTRY_SPEED = 1.85;
+const STUDENT_SCALE = CLASSROOM_AVATAR_SCALE;
+const CHAIR_HEIGHT = CLASSROOM_SEAT_HEIGHT;
 const DOOR_REST_ANGLE = 0.12;
 const DOOR_OPEN_ANGLE = -1.48;
 const DOOR_SWING_SPEED = 3.8;
@@ -43,27 +41,6 @@ function makeRandom(seed) {
 
 function choose(random, items) {
   return items[Math.floor(random() * items.length)];
-}
-
-function makeStudentAppearance(random, index, name) {
-  const hats = ['none', 'none', 'none', 'cap', 'beanie', 'beret'];
-  const accessories = ['none', 'none', 'none', 'backpack', 'scarf', 'bowtie'];
-  return sanitizeAppearance({
-    name: name || `Murid ${index + 1}`,
-    skin: choose(random, AVATAR_OPTIONS.skinColors.slice(0, 8)),
-    hairStyle: choose(random, AVATAR_OPTIONS.hairStyles),
-    hairColor: choose(random, AVATAR_OPTIONS.hairColors.slice(0, 7)),
-    hatStyle: choose(random, hats),
-    hatColor: choose(random, AVATAR_OPTIONS.hatColors),
-    eyeStyle: choose(random, ['classic', 'classic', 'happy', 'wink', 'glasses']),
-    accessory: choose(random, accessories),
-    accessoryColor: choose(random, AVATAR_OPTIONS.accessoryColors),
-    topStyle: choose(random, AVATAR_OPTIONS.topStyles),
-    topColor: choose(random, AVATAR_OPTIONS.topColors),
-    bottomStyle: choose(random, AVATAR_OPTIONS.bottomStyles),
-    bottomColor: choose(random, AVATAR_OPTIONS.bottomColors),
-    shoeColor: choose(random, AVATAR_OPTIONS.shoeColors),
-  });
 }
 
 function makePencil(parent, color) {
@@ -146,7 +123,7 @@ function sameSeat(a, b) {
 export function createClassroomStudents(scene, seats, door) {
   const students = [];
   const occupiedSeats = new Set();
-  let entryInProgress = false;
+  let externalEntryCount = 0;
   let doorTargetAngle = DOOR_REST_ANGLE;
   let activeChatStudent = null;
   let nextChatAllowedAt = 0;
@@ -155,38 +132,27 @@ export function createClassroomStudents(scene, seats, door) {
     return seats.filter((seat) => !occupiedSeats.has(seat));
   }
 
-  function getStatus() {
-    return { emptySeats: seats.length - occupiedSeats.size, entering: entryInProgress };
+  function setExternalEntrants(count) {
+    externalEntryCount = Math.max(0, Number(count) || 0);
+    if (externalEntryCount > 0) doorTargetAngle = DOOR_OPEN_ANGLE;
+    else doorTargetAngle = DOOR_REST_ANGLE;
   }
 
-  function addStudent(remoteData = null) {
-    if (entryInProgress) return false;
+  function addRemoteStudent(remoteData) {
+    if (!remoteData || externalEntryCount > 0) return false;
     const freeSeats = getFreeSeats();
     if (!freeSeats.length) return false;
 
     const index = remoteData?.index ?? students.length;
     const random = makeRandom(0x51f15e + index * 7919);
-    const seat = remoteData ? freeSeats.find((candidate) => sameSeat(candidate, remoteData.seat)) : choose(random, freeSeats);
+    const seat = freeSeats.find((candidate) => sameSeat(candidate, remoteData.seat));
     if (!seat) return false;
-    const usedNames = new Set(students.map((student) => student.name));
-    const availableNames = STUDENT_NAMES.filter((name) => !usedNames.has(name));
-    const name = remoteData?.name || (availableNames.length ? choose(random, availableNames) : `Murid ${index + 1}`);
-    const appearance = remoteData?.appearance || makeStudentAppearance(random, index, name);
+    const name = remoteData.name || `Murid ${index + 1}`;
+    const appearance = sanitizeAppearance(remoteData.appearance || { name });
     const rig = buildCharacterAvatarRig(appearance, { scale: STUDENT_SCALE, castShadow: false });
     const nameplate = createCharacterNameplate(name, appearance, STUDENT_SCALE);
     if (nameplate) rig.root.add(nameplate);
-    const aisleZ = Math.min(5.95, seat.z + 0.8);
-    const sideX = seat.x - Math.sign(seat.x) * 0.72;
-    const start = { x: 0, z: 7.65 };
-    const path = [
-      { x: 0, z: 6.15 },
-      { x: 0, z: aisleZ },
-      { x: sideX, z: aisleZ },
-      { x: sideX, z: seat.z },
-      { x: seat.x, z: seat.z },
-    ];
     rig.root.name = `student-${index + 1}`;
-    rig.root.position.set(start.x, 0, start.z);
     scene.add(rig.root);
     const student = {
       name,
@@ -204,21 +170,14 @@ export function createClassroomStudents(scene, seats, door) {
       nextActionAt: 1 + random() * 17 + index * 0.08,
       nextChatAt: null,
       chatUntil: 0,
-      path,
-      waypoint: 0,
-      state: remoteData?.state || 'entering',
-      remote: !!remoteData,
-      remoteTarget: remoteData ? { ...remoteData.position } : null,
+      state: remoteData.state || 'entering',
+      remote: true,
+      remoteTarget: { ...remoteData.position },
     };
-    if (remoteData) {
-      rig.root.position.set(remoteData.position.x, remoteData.state === 'seated' ? CHAIR_HEIGHT - 2.85 * STUDENT_SCALE : 0, remoteData.position.z);
-      student.remoteYaw = remoteData.yaw || 0;
-      student.waypoint = path.length;
-      entryInProgress = false;
-    }
+    rig.root.position.set(remoteData.position.x, remoteData.state === 'seated' ? SEATED_AVATAR_ROOT_Y : 0, remoteData.position.z);
+    student.remoteYaw = remoteData.yaw || 0;
     students.push(student);
     occupiedSeats.add(seat);
-    if (!remoteData) { entryInProgress = true; doorTargetAngle = DOOR_OPEN_ANGLE; }
     return true;
   }
 
@@ -289,32 +248,6 @@ export function createClassroomStudents(scene, seats, door) {
     }
   }
 
-  function updateEntry(student, dt, time) {
-    const target = student.path[student.waypoint];
-    if (!target) {
-      student.state = 'seated';
-      student.rig.root.position.set(student.seat.x, CHAIR_HEIGHT - 2.85 * STUDENT_SCALE, student.seat.z);
-      student.nextChatAt = time + 4 + student.random() * 11;
-      entryInProgress = false;
-      return;
-    }
-
-    const root = student.rig.root;
-    const dx = target.x - root.position.x;
-    const dz = target.z - root.position.z;
-    const distance = Math.hypot(dx, dz);
-    if (distance < 0.055) {
-      student.waypoint += 1;
-      return;
-    }
-    const step = Math.min(distance, ENTRY_SPEED * dt);
-    const yaw = Math.atan2(-dx, -dz);
-    root.position.x += (dx / distance) * step;
-    root.position.z += (dz / distance) * step;
-    if (root.position.z < 6) doorTargetAngle = DOOR_REST_ANGLE;
-    student.rig.applyPose({ dt, t: time + student.phase, yaw, speed: ENTRY_SPEED, anim: 'walk' });
-  }
-
   function update(dt, time) {
     if (door) {
       const delta = doorTargetAngle - door.rotation.y;
@@ -326,7 +259,7 @@ export function createClassroomStudents(scene, seats, door) {
         if (target) {
           student.rig.root.position.x += (target.x - student.rig.root.position.x) * Math.min(1, dt * 12);
           student.rig.root.position.z += (target.z - student.rig.root.position.z) * Math.min(1, dt * 12);
-          const targetY = student.state === 'seated' ? CHAIR_HEIGHT - 2.85 * STUDENT_SCALE : 0;
+          const targetY = student.state === 'seated' ? SEATED_AVATAR_ROOT_Y : 0;
           student.rig.root.position.y += (targetY - student.rig.root.position.y) * Math.min(1, dt * 12);
           student.remoteYaw ??= target.yaw || 0;
           student.remoteYaw += (THREE.MathUtils.euclideanModulo((target.yaw || 0) - student.remoteYaw + Math.PI, Math.PI * 2) - Math.PI) * Math.min(1, dt * 12);
@@ -347,8 +280,7 @@ export function createClassroomStudents(scene, seats, door) {
         else if (student.action === 'pen') student.rig.rightArm.rotation.x -= 0.2 * actionWeight;
         else if (student.action === 'look') student.rig.headPivot.rotation.y = 0.2;
         else if (student.action === 'stretch') { student.rig.leftArm.rotation.x -= 0.7 * actionWeight; student.rig.rightArm.rotation.x -= 0.7 * actionWeight; }
-      } else if (student.state === 'entering') updateEntry(student, dt, time);
-      else updateIdle(student, dt, time);
+      } else updateIdle(student, dt, time);
     }
   }
 
@@ -367,12 +299,12 @@ export function createClassroomStudents(scene, seats, door) {
     for (let i = 0; i < incoming.length; i++) {
       const data = incoming[i];
       let student = students.find((candidate) => candidate.remote && candidate.name === data.name);
-      if (!student) { addStudent(data); student = students.find((candidate) => candidate.remote && candidate.name === data.name); }
+      if (!student) { addRemoteStudent(data); student = students.find((candidate) => candidate.remote && candidate.name === data.name); }
       if (!student) continue;
       student.remoteTarget = { ...data.position, yaw: data.yaw };
       student.state = data.state; student.action = data.action; student.chatMessage = data.chatMessage;
     }
   }
 
-  return { addStudent, getStatus, getNetworkState, applyNetworkState, isSeatOccupied: (seat) => occupiedSeats.has(seats.find((candidate) => sameSeat(candidate, seat))), setSeatOccupied, update };
+  return { getNetworkState, applyNetworkState, setExternalEntrants, isSeatOccupied: (seat) => occupiedSeats.has(seats.find((candidate) => sameSeat(candidate, seat))), setSeatOccupied, update };
 }
