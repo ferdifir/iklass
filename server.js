@@ -140,10 +140,9 @@ function cleanPose(raw, fallback, assignedSeat = null) {
     yaw: value('yaw', -Math.PI * 8, Math.PI * 8), pitch: value('pitch', -1.2, 1.2),
     anim: ['idle', 'walk', 'run', 'jump', 'sit', 'entering'].includes(pose.anim) ? pose.anim : 'idle',
   };
-  const validSeat = assignedSeat && Math.hypot(clean.x - assignedSeat.x, clean.z - assignedSeat.z) <= 0.08;
-  const seatedSeat = clean.anim !== 'sit' ? null : assignedSeat
-    ? (validSeat ? assignedSeat : null)
-    : findSeatPosition(clean.x, clean.z);
+  const seatedSeat = clean.anim === 'sit'
+    ? studentSeats.find(seat => Math.hypot(clean.x - seat.x, clean.z - seat.z) <= 0.08)
+    : null;
   if (clean.anim === 'sit' && !seatedSeat) clean.anim = 'idle';
   if (seatedSeat) {
     clean.x = seatedSeat.x;
@@ -167,7 +166,7 @@ function cleanTeacherState(room, state) {
   const seated = !!seat;
   if (seated) {
     teacher.x = seat.x;
-    teacher.y = TEACHER_SEATED_AVATAR_ROOT_Y;
+    teacher.y = seat.x === 4.9 && seat.z === -5.75 ? TEACHER_SEATED_AVATAR_ROOT_Y : SEATED_AVATAR_ROOT_Y;
     teacher.z = seat.z;
     teacher.yaw = seat.yaw || 0;
   } else {
@@ -286,6 +285,7 @@ function connect(ws, msg) {
     const joined = { room, role, mode: msg.mode === 'cctv' ? 'cctv' : 'auto', token: token(), ws };
     if (role === 'player') {
       joined.seat = seat;
+      joined.assignedSeat = seat;
       joined.name = playerName || `Pemain ${room.players.size + 1}`;
       joined.appearance = null;
       joined.pose = { x: 0, y: 0, z: 6.15, yaw: 0, pitch: 0, anim: 'entering' };
@@ -321,7 +321,10 @@ function connect(ws, msg) {
   }
   if (msg.type === 'player_state') {
     if (slot.role !== 'player') return fail('Hanya pemain yang dapat mengirim gerakan karakter.');
-    slot.pose = cleanPose(msg.pose, slot.pose, slot.seat);
+    slot.pose = cleanPose(msg.pose, slot.pose, slot.assignedSeat || slot.seat);
+    slot.seat = slot.pose.anim === 'sit'
+      ? studentSeats.find(seat => seat.x === slot.pose.x && seat.z === slot.pose.z)
+      : slot.assignedSeat || slot.seat;
     if (typeof msg.name === 'string') slot.name = msg.name.replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 24) || slot.name;
     if (msg.appearance && typeof msg.appearance === 'object') slot.appearance = msg.appearance;
     broadcast(slot.room, 'player_state', { player: playerData(slot) }, ws);

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import './style.css';
 import { createLearningExperience } from './learning/learning.js';
 import { createClassroomStudents } from './classroom/classroom_students.js';
 import { createOutdoorView } from './classroom/outdoor_view.js';
@@ -323,6 +322,7 @@ let remoteClassroomState = null;
 let networkPlayer = null;
 const networkPlayerSeats = new Map();
 const networkPlayers = new Map();
+let networkTeacherSeat = null;
 const speakingPeers = new Map();
 const pendingChatMessages = new Map();
 const enteringNetworkPlayers = new Set();
@@ -939,7 +939,7 @@ function enterNetworkRoom(message) {
 network.addEventListener('room_joined', event => enterNetworkRoom(event.detail));
 network.addEventListener('teacher_state', event => applyTeacherSnapshot(event.detail.state));
 network.addEventListener('player_joined', event => { syncRemotePlayer(event.detail.player); syncPlayerSeatReservations([...networkPlayers.values()]); });
-network.addEventListener('player_state', event => syncRemotePlayer(event.detail.player));
+network.addEventListener('player_state', event => { syncRemotePlayer(event.detail.player); syncPlayerSeatReservations([...networkPlayers.values()]); });
 network.addEventListener('player_presence', event => {
   remotePlayers.setPeerOnline(`player:${event.detail.playerId}`, event.detail.connected);
 });
@@ -1120,6 +1120,16 @@ function applyTeacherSnapshot(state) {
   if (!state?.teacher) return;
   const teacher = state.teacher;
   if (networkRole !== 'teacher') {
+    const nextTeacherSeat = teacher.anim === 'sit'
+      ? studentSeats.find(seat => seat.x === teacher.x && seat.z === teacher.z) || null
+      : null;
+    if (networkTeacherSeat && (!nextTeacherSeat || networkTeacherSeat.x !== nextTeacherSeat.x || networkTeacherSeat.z !== nextTeacherSeat.z)) {
+      classroomStudents.setSeatOccupied(networkTeacherSeat, false);
+    }
+    if (nextTeacherSeat && (!networkTeacherSeat || networkTeacherSeat.x !== nextTeacherSeat.x || networkTeacherSeat.z !== nextTeacherSeat.z)) {
+      classroomStudents.setSeatOccupied(nextTeacherSeat, true);
+    }
+    networkTeacherSeat = nextTeacherSeat;
     const pose = { id: 'teacher', x: teacher.x, y: teacher.y || 0, z: teacher.z, yaw: teacher.yaw, pitch: teacher.pitch, anim: teacher.anim || (teacher.moving ? 'walk' : 'idle') };
     if (remotePlayers.peers.has('teacher')) remotePlayers.updatePeerPose(pose);
     else remotePlayers.upsertPeer({ ...pose, name: 'Guru', appearance: teacherAppearance });
@@ -1451,6 +1461,7 @@ function animate(now) {
   if (!isSeated && !nearBoard && !nearBook && nearCurtain === null) {
     let closestDistance = 1.45;
     for (const chair of studentChairs) {
+      if (networkRole === 'player' && chair === teacherSeat) continue;
       if (classroomStudents.isSeatOccupied(chair)) continue;
       const distance = Math.hypot(camera.position.x - chair.x, camera.position.z - chair.z);
       if (distance < closestDistance) { closestDistance = distance; nearChair = chair; }
