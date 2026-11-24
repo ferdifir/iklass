@@ -338,7 +338,8 @@ const surfaceFocus = document.querySelector('#surface-focus');
 const surfaceFocusCanvas = document.querySelector('#surface-focus-canvas');
 const surfaceFocusContext = surfaceFocusCanvas.getContext('2d', { alpha: false });
 let focusedSurfaceKind = null;
-let aimedSurfaceKind = null;
+let availableSurfaceKind = null;
+let directlyViewedSurfaceKind = null;
 let presentationState = null;
 let presentationDocument = null;
 let presentationLoadingTask = null;
@@ -483,6 +484,7 @@ const micToggleLabel = document.querySelector('#mic-toggle-label');
 const chatToggle = document.querySelector('#chat-toggle');
 const chatComposer = document.querySelector('#chat-composer');
 const chatInput = document.querySelector('#chat-input');
+const chatCancel = document.querySelector('#chat-cancel');
 const chatCount = document.querySelector('#chat-count');
 const chatFeedback = document.querySelector('#chat-feedback');
 const audioStatus = document.querySelector('#audio-status');
@@ -502,26 +504,16 @@ const presentationNext = document.querySelector('#presentation-next');
 const presentationPage = document.querySelector('#presentation-page');
 const presentationToggle = document.querySelector('#presentation-toggle');
 const presentationStatus = document.querySelector('#presentation-status');
-const surfaceFocusToggle = document.querySelector('#surface-focus-toggle');
-function updateSurfaceFocusButton() {
-  const available = focusedSurfaceKind || aimedSurfaceKind;
-  surfaceFocusToggle.hidden = !gameStarted || !available || !modal.hidden || !readerModal.hidden;
-  surfaceFocusToggle.innerHTML = focusedSurfaceKind
-    ? 'Kembali ke kelas'
-    : `Fokus ${aimedSurfaceKind === 'board' ? 'papan tulis' : 'layar proyektor'} <kbd>F</kbd>`;
-}
 function toggleSurfaceFocus() {
   if (focusedSurfaceKind) {
     focusedSurfaceKind = null;
     surfaceFocus.hidden = true;
-  } else if (aimedSurfaceKind) {
-    focusedSurfaceKind = aimedSurfaceKind;
+  } else if (availableSurfaceKind) {
+    focusedSurfaceKind = availableSurfaceKind;
     updateFocusedSurface();
     surfaceFocus.hidden = false;
   }
-  updateSurfaceFocusButton();
 }
-surfaceFocusToggle.addEventListener('click', toggleSurfaceFocus);
 function paintPresentationCanvas(background = '#eee9d8') {
   projectorContext.fillStyle = background;
   projectorContext.fillRect(0, 0, projectorCanvas.width, projectorCanvas.height);
@@ -539,12 +531,17 @@ function drawContainedImage(context, canvas, image, background = '#f4f1e8') {
 }
 function updatePresentationControls() {
   const teacherAtDesk = networkRole === 'teacher' && isSeated && seatedChair === teacherSeat;
-  presentationControls.hidden = !gameStarted || !teacherAtDesk;
+  presentationControls.hidden = !gameStarted || cctvMode || !teacherAtDesk || !modal.hidden || !readerModal.hidden;
   const hasDeck = !!presentationState;
   presentationPrevious.disabled = !hasDeck || !presentationState.active || presentationState.page <= 1;
   presentationNext.disabled = !hasDeck || !presentationState.active || presentationState.page >= presentationState.pageCount;
   presentationToggle.disabled = !hasDeck;
-  presentationToggle.textContent = presentationState?.active ? 'Akhiri' : 'Tayangkan';
+  const actionLabel = presentationState?.active ? 'Akhiri presentasi' : 'Tayangkan PDF';
+  presentationToggle.setAttribute('aria-label', actionLabel);
+  presentationToggle.title = actionLabel;
+  presentationToggle.innerHTML = presentationState?.active
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>';
   presentationPage.textContent = hasDeck ? `${presentationState.page} / ${presentationState.pageCount}` : '— / —';
   presentationStatus.textContent = presentationError;
 }
@@ -690,7 +687,7 @@ const playerControlsMarkup = controlsLabel.innerHTML;
 document.querySelector('#close-board').addEventListener('click', closeBoard);
 function syncMicToggle() {
   const enabled = classroomAudio.micEnabled;
-  const available = gameStarted && ['teacher', 'player'].includes(networkRole);
+  const available = gameStarted && ['teacher', 'player'].includes(networkRole) && modal.hidden && readerModal.hidden;
   const label = enabled ? 'Matikan mikrofon' : 'Nyalakan mikrofon';
   micToggle.hidden = !available;
   micToggle.disabled = !network.connected;
@@ -736,6 +733,7 @@ function showCctvHelp() {
 }
 function syncPlayingState() {
   const playing = touchControls ? gameStarted : document.pointerLockElement === renderer.domElement;
+  roomBadge.hidden = !gameStarted || !modal.hidden || !readerModal.hidden;
   hud.hidden = !gameStarted || !modal.hidden || !readerModal.hidden;
   start.hidden = gameStarted;
   moveStick.hidden = !touchControls || !gameStarted || cctvMode || !!playerEntry || !modal.hidden || !readerModal.hidden;
@@ -776,6 +774,12 @@ function setChatComposer(open, restorePointerLock = true) {
   }
 }
 chatToggle.addEventListener('click', () => setChatComposer(true));
+chatCancel.addEventListener('click', () => {
+  chatInput.value = '';
+  chatCount.textContent = `0/${MAX_CHAT_LENGTH}`;
+  chatFeedback.hidden = true;
+  setChatComposer(false);
+});
 chatInput.maxLength = MAX_CHAT_LENGTH;
 chatInput.addEventListener('input', () => { chatCount.textContent = `${chatInput.value.length}/${MAX_CHAT_LENGTH}`; });
 chatComposer.addEventListener('submit', event => {
@@ -973,7 +977,7 @@ network.addEventListener('error', event => { lobbyStatus.textContent = event.det
 network.addEventListener('disconnect', () => { if (networkRole) lobbyStatus.textContent = 'Koneksi terputus. Mencoba menyambungkan kembali…'; });
 network.addEventListener('room_closed', () => {
   networkRole = null; gameStarted = false; cctvMode = false; speakingPeers.clear();
-  focusedSurfaceKind = null; aimedSurfaceKind = null; surfaceFocus.hidden = true; updateSurfaceFocusButton();
+  focusedSurfaceKind = null; availableSurfaceKind = null; directlyViewedSurfaceKind = null; surfaceFocus.hidden = true;
   applyPresentationState(null);
   roomBadge.hidden = true; start.hidden = false;
   lobbyStatus.textContent = 'Kelas ditutup karena guru terputus.';
@@ -998,7 +1002,7 @@ document.addEventListener('keydown', (event) => {
   if (event.code === 'KeyM' && event.repeat) return;
   if (event.code === 'Enter' && event.repeat) return;
   if (event.code === 'KeyF' && event.repeat) return;
-  if (event.code === 'Escape' && !chatComposer.hidden) { event.preventDefault(); setChatComposer(false); return; }
+  if (event.code === 'Escape' && !chatComposer.hidden) { event.preventDefault(); chatCancel.click(); return; }
   if (event.code === 'Escape' && focusedSurfaceKind) { event.preventDefault(); toggleSurfaceFocus(); return; }
   if (event.code === 'Escape' && !modal.hidden) closeBoard();
   if (event.code === 'Escape' && !readerModal.hidden) learning.close();
@@ -1006,7 +1010,7 @@ document.addEventListener('keydown', (event) => {
   const isEditingText = target instanceof HTMLElement && (
     target.matches('input, textarea, select') || target.isContentEditable
   );
-  if (!isEditingText && gameStarted && event.code === 'KeyF' && (aimedSurfaceKind || focusedSurfaceKind)) {
+  if (!isEditingText && gameStarted && event.code === 'KeyF' && (availableSurfaceKind || focusedSurfaceKind)) {
     event.preventDefault();
     toggleSurfaceFocus();
     return;
@@ -1030,7 +1034,7 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     if (!event.repeat) triggerJump();
   }
-  if (!overlayOpen && !playerEntry && !cctvMode && event.code === 'KeyE') activateContextAction();
+  if (!overlayOpen && !playerEntry && event.code === 'KeyE') activateContextAction();
 });
 document.addEventListener('keyup', (event) => keys.delete(event.code));
 document.addEventListener('mousemove', (event) => {
@@ -1274,6 +1278,14 @@ let lastFrame = 0;
 function activateContextAction() {
   if (playerEntry) return;
   if (!modal.hidden || !readerModal.hidden) return;
+  if (focusedSurfaceKind) {
+    toggleSurfaceFocus();
+    return;
+  }
+  if (directlyViewedSurfaceKind === 'screen' || (availableSurfaceKind === 'board' && !nearBoard && directlyViewedSurfaceKind === 'board')) {
+    toggleSurfaceFocus();
+    return;
+  }
   if (nearBoard && !isSeated && !playerEntry && ['teacher', 'player'].includes(networkRole)) {
     keys.clear(); modal.hidden = false; document.exitPointerLock?.(); refreshBoardTexture(); syncPlayingState();
   } else if (nearBook) {
@@ -1297,7 +1309,7 @@ function activateContextAction() {
       yaw = seatedChair.yaw; pitch = 0; isSeated = true;
     }
     syncPlayingState();
-  }
+  } else if (availableSurfaceKind) toggleSurfaceFocus();
 }
 
 hint.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); activateContextAction(); });
@@ -1440,16 +1452,20 @@ function animate(now) {
   }
   centerRay.setFromCamera(new THREE.Vector2(0, 0), camera);
   const targetedSurface = centerRay.intersectObjects([boardSurface, ...projectorScreens], false)[0]?.object;
-  const nextFocusedSurface = targetedSurface === boardSurface ? 'board' : projectorScreens.includes(targetedSurface) ? 'screen' : null;
-  if (nextFocusedSurface !== aimedSurfaceKind) {
-    aimedSurfaceKind = nextFocusedSurface;
+  const insideTeachingPlatform = camera.position.z <= TEACHING_PLATFORM_END_Z;
+  directlyViewedSurfaceKind = null;
+  if (!insideTeachingPlatform) {
+    directlyViewedSurfaceKind = targetedSurface === boardSurface ? 'board' : projectorScreens.includes(targetedSurface) ? 'screen' : null;
+  }
+  const nextAvailableSurface = directlyViewedSurfaceKind;
+  if (nextAvailableSurface !== availableSurfaceKind) {
+    availableSurfaceKind = nextAvailableSurface;
     if (focusedSurfaceKind) updateFocusedSurface();
-    updateSurfaceFocusButton();
   }
   surfaceFocus.hidden = !focusedSurfaceKind || !gameStarted || !modal.hidden || !readerModal.hidden;
   const nearestBoardX = THREE.MathUtils.clamp(camera.position.x, -2.6, 2.6);
   const boardDistance = Math.hypot(camera.position.x - nearestBoardX, camera.position.z + 6.625);
-  nearBoard = !isSeated && !playerEntry && boardDistance <= 2.3 && centerRay.intersectObject(board).length > 0;
+  nearBoard = ['teacher', 'player'].includes(networkRole) && !isSeated && !playerEntry && boardDistance <= 1.5 && centerRay.intersectObject(board).length > 0;
   const bookHit = centerRay.intersectObjects(books, false)[0]?.object;
   nearBook = bookHit && camera.position.distanceTo(bookHit.position) < 2.8 ? bookHit : null;
   const windowHit = centerRay.intersectObjects(windows, false)[0];
@@ -1467,8 +1483,27 @@ function animate(now) {
       if (distance < closestDistance) { closestDistance = distance; nearChair = chair; }
     }
   }
-  hintLabel.textContent = nearBoard ? 'Buka papan tulis' : nearBook ? 'Baca buku' : nearCurtain !== null ? (classroomCurtains.getNetworkState()[nearCurtain] ? 'Tutup hordeng' : 'Buka hordeng') : isSeated ? 'Berdiri' : 'Duduk';
-  hint.hidden = cctvMode || !!playerEntry || (!nearBoard && !nearBook && nearCurtain === null && !nearChair && !isSeated) || (!touchControls && document.pointerLockElement !== renderer.domElement) || (touchControls && !gameStarted) || !modal.hidden || !readerModal.hidden;
+  const focusKind = focusedSurfaceKind || availableSurfaceKind;
+  hintLabel.textContent = focusedSurfaceKind
+    ? 'Kembali ke kelas'
+    : nearBoard
+      ? 'Buka papan tulis'
+      : directlyViewedSurfaceKind
+        ? `Fokus ${directlyViewedSurfaceKind === 'board' ? 'papan tulis' : 'layar proyektor'}`
+        : nearBook
+          ? 'Baca buku'
+          : nearCurtain !== null
+            ? (classroomCurtains.getNetworkState()[nearCurtain] ? 'Tutup hordeng' : 'Buka hordeng')
+            : isSeated
+              ? 'Berdiri'
+              : nearChair
+                ? 'Duduk'
+                : focusKind
+                  ? `Fokus ${focusKind === 'board' ? 'papan tulis' : 'layar proyektor'}`
+                  : '';
+  const hasSurfaceAction = !!(focusedSurfaceKind || directlyViewedSurfaceKind || availableSurfaceKind);
+  const noContextAction = !nearBoard && !nearBook && nearCurtain === null && !nearChair && !isSeated && !hasSurfaceAction;
+  hint.hidden = (cctvMode ? !hasSurfaceAction : noContextAction) || !!playerEntry || (!touchControls && !cctvMode && document.pointerLockElement !== renderer.domElement) || (touchControls && !gameStarted) || !modal.hidden || !readerModal.hidden;
   renderer.render(scene, camera);
 }
 requestAnimationFrame(animate);

@@ -103,10 +103,12 @@ button { font: inherit; }
   cursor: pointer;
 }
 .presentation-upload { white-space: nowrap; }
+.presentation-upload svg, .presentation-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.presentation-toggle svg path { fill: currentColor; stroke: none; }
 .presentation-controls button:hover, .presentation-upload:hover { background: #405d49; }
 .presentation-controls button:disabled { opacity: .45; cursor: default; }
 .presentation-page { min-width: 55px; text-align: center; font: 10px 'DM Mono', monospace; white-space: nowrap; }
-.presentation-controls .presentation-toggle { min-width: 84px; background: #e5eee3; color: #21382e; font-weight: 600; }
+.presentation-controls .presentation-toggle { min-width: 34px; background: #e5eee3; color: #21382e; font-weight: 600; }
 .presentation-status { max-width: 170px; color: #d5e2d5; font-size: 10px; }
 .presentation-status:empty { display: none; }
 .surface-focus {
@@ -120,24 +122,6 @@ button { font: inherit; }
   backdrop-filter: blur(5px);
   pointer-events: none;
 }
-.surface-focus-toggle[hidden] { display: none; }
-.surface-focus-toggle {
-  position: fixed;
-  z-index: 12;
-  left: 50%;
-  bottom: max(22px, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  min-height: 42px;
-  padding: 9px 16px;
-  border: 1px solid #ffffff70;
-  border-radius: 9px;
-  background: #263d33ed;
-  box-shadow: 0 6px 20px #14231c60;
-  color: #f4f5e9;
-  font: 600 12px 'DM Sans', sans-serif;
-  cursor: pointer;
-}
-.surface-focus-toggle:hover { background: #405d49; }
 .surface-focus canvas {
   display: block;
   width: min(100%, 1500px);
@@ -164,7 +148,7 @@ button { font: inherit; }
   color: white;
   font-size: 12px;
   box-shadow: 0 5px 20px #18312830;
-  z-index: 5;
+  z-index: 12;
   font-family: inherit;
   cursor: pointer;
 }
@@ -248,7 +232,7 @@ button { font: inherit; }
   left: 50%;
   display: grid;
   width: min(430px, calc(100vw - 32px));
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 9px;
   padding: 9px;
@@ -262,7 +246,11 @@ button { font: inherit; }
 .chat-input, #chat-input { width: 100%; min-width: 0; height: 40px; padding: 0 11px; border: 1px solid #dfe8dc; border-radius: 7px; outline: none; background: #f4f5e9; color: #26392f; font: 13px 'DM Sans', sans-serif; }
 #chat-input:focus { border-color: #a8c8aa; box-shadow: 0 0 0 2px #a8c8aa55; }
 .chat-count { color: #d5e2d5; font: 10px 'DM Mono', monospace; white-space: nowrap; }
-.chat-send { display: flex; height: 40px; align-items: center; justify-content: center; gap: 6px; padding: 0 11px; border: 1px solid #ffffff55; border-radius: 7px; background: #344f40; color: #f4f5e9; font-size: 12px; font-weight: 600; cursor: pointer; }
+.chat-cancel, .chat-send { display: flex; height: 40px; align-items: center; justify-content: center; gap: 6px; padding: 0 11px; border: 1px solid #ffffff55; border-radius: 7px; background: #344f40; color: #f4f5e9; font-size: 12px; font-weight: 600; cursor: pointer; }
+.chat-cancel { width: 40px; padding: 0; background: transparent; }
+.chat-cancel:hover { background: #ffffff20; }
+.chat-cancel svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.chat-send:hover { background: #405d49ed; }
 .chat-send svg { width: 16px; height: 16px; }
 .chat-feedback { grid-column: 1 / -1; color: #f0d39e; font-size: 11px; }
 #chat-composer:not([hidden]) ~ #move-stick,
@@ -348,8 +336,8 @@ body.playing #crosshair { display: block; }
   bottom: max(96px, calc(env(safe-area-inset-bottom) + 88px));
   display: grid;
   place-items: center;
-  width: 76px;
-  height: 76px;
+  width: 48px;
+  height: 48px;
   border: 1px solid #ffffffa0;
   border-radius: 50%;
   background: #263d33b8;
@@ -360,6 +348,7 @@ body.playing #crosshair { display: block; }
   user-select: none;
   -webkit-user-select: none;
 }
+.jump-button svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .jump-button:active { transform: scale(.94); background: #405d49e8; }
 
 .board-modal { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: #16271f80; backdrop-filter: blur(7px); }
@@ -557,6 +546,13 @@ body.playing #crosshair { display: block; }
   .brand, .controls { display: none; }
   .room-badge[data-role="player"], .room-badge[data-role="cctv"] { display: none; }
   .room-badge { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
+  .presentation-controls {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px));
+    max-width: calc(100vw - 24px);
+  }
+  .presentation-controls button, .presentation-upload { min-width: 44px; height: 44px; min-height: 44px; }
+  .presentation-controls .presentation-toggle { min-width: 44px; }
   .view-toggle {
     top: max(12px, env(safe-area-inset-top));
     right: max(12px, env(safe-area-inset-right));
@@ -572,12 +568,13 @@ body.playing #crosshair { display: block; }
   .mic-toggle { top: max(64px, calc(env(safe-area-inset-top) + 52px)); right: max(12px, env(safe-area-inset-right)); width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
   .mic-toggle svg { width: 20px; height: 20px; }
   .mic-toggle span { display: none; }
-  .chat-toggle { bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; width: 48px; height: 48px; min-height: 48px; justify-content: center; padding: 0; border-radius: 50%; transform: translateX(-50%); }
+  .chat-toggle { top: max(52px, calc(env(safe-area-inset-top) + 40px)); right: auto; bottom: auto; left: max(12px, env(safe-area-inset-left)); width: 48px; height: 48px; min-height: 48px; justify-content: center; padding: 0; border-radius: 50%; transform: none; }
   .chat-toggle svg { width: 21px; height: 21px; }
   .chat-toggle-label { display: none; }
   .chat-composer { bottom: max(12px, env(safe-area-inset-bottom)); width: calc(100vw - 24px); gap: 7px; padding: 8px; }
   .chat-count { font-size: 9px; }
-  .chat-send { width: 42px; padding: 0; }
+  .chat-cancel { width: 44px; height: 44px; }
+  .chat-send { width: 42px; height: 44px; padding: 0; }
   .chat-send span { display: none; }
   .cctv-help { bottom: max(82px, calc(env(safe-area-inset-bottom) + 68px)); }
   .controls kbd { display: none; }
