@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://iklass.local/schemas/lesson.schema.json",
+  "title": "iKlass Grade 7 Lesson",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "subject", "status", "accent", "title", "summary", "objective", "lesson", "concepts", "activity"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "subject": { "type": "string", "minLength": 1 },
+    "status": { "type": "string", "minLength": 1 },
+    "accent": { "type": "string", "enum": ["sage", "terracotta", "coral", "ochre", "blue", "green", "rose", "violet", "ink"] },
+    "title": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string", "minLength": 1 },
+    "objective": { "type": "string", "minLength": 1 },
+    "lesson": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["explanation", "exampleLabel", "example"],
+      "properties": {
+        "explanation": { "type": "string", "minLength": 1, "description": "Pisahkan paragraf dengan dua baris baru (\\n\\n)." },
+        "exampleLabel": { "type": "string", "minLength": 1 },
+        "example": { "type": "string", "minLength": 1, "description": "Pisahkan paragraf dengan dua baris baru (\\n\\n)." }
+      }
+    },
+    "concepts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "text"],
+        "properties": { "label": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "activity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "prompt", "options", "success", "retry"],
+          "properties": {
+            "type": { "const": "choice" }, "prompt": { "type": "string", "minLength": 1 },
+            "options": { "type": "array", "minItems": 2, "items": { "type": "object", "required": ["id", "label"], "properties": { "id": { "type": "string" }, "label": { "type": "string" } } } },
+            "answer": { "type": "string" }, "anyAnswer": { "type": "boolean" },
+            "success": { "type": "string" }, "retry": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "prompt", "categories", "items", "success", "retry"],
+          "properties": {
+            "type": { "const": "classify" }, "prompt": { "type": "string" },
+            "categories": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "items": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "label", "answer"], "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "answer": { "type": "string" } } } },
+            "success": { "type": "string" }, "retry": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "prompt", "items", "success", "retry"],
+          "properties": {
+            "type": { "const": "sequence" }, "prompt": { "type": "string" },
+            "items": { "type": "array", "minItems": 2, "items": { "type": "object", "required": ["id", "label"], "properties": { "id": { "type": "string" }, "label": { "type": "string" } } } },
+            "success": { "type": "string" }, "retry": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "prompt", "pairs", "choices", "success", "retry"],
+          "properties": {
+            "type": { "const": "matching" }, "prompt": { "type": "string" },
+            "pairs": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "term", "answer"], "properties": { "id": { "type": "string" }, "term": { "type": "string" }, "answer": { "type": "string" } } } },
+            "choices": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "success": { "type": "string" }, "retry": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "prompt", "shapes", "colors", "success"],
+          "properties": {
+            "type": { "const": "compose" }, "prompt": { "type": "string" },
+            "shapes": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "label", "symbol"], "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "symbol": { "type": "string" } } } },
+            "colors": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["id", "label", "value"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "label": { "type": "string" },
+                  "value": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+                }
+              }
+            },
+            "success": { "type": "string" }
+          }
+        }
+      ]
+    }
+  }
+}

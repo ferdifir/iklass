@@ -1,6 +1,6 @@
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { WebSocketServer } from 'ws';
 import { randomBytes } from 'node:crypto';
 import { resolve, extname } from 'node:path';
@@ -11,8 +11,65 @@ import { SessionStore } from './session_store.js';
 const isDev = process.env.NODE_ENV !== 'production';
 const root = process.cwd();
 const vite = isDev ? await (await import('vite')).createServer({ server: { middlewareMode: true }, appType: 'spa' }) : null;
+const lessonDirectory = resolve(root, 'content/lessons');
+const lessonAccents = new Set(['sage', 'terracotta', 'coral', 'ochre', 'blue', 'green', 'rose', 'violet', 'ink']);
+const nonEmptyText = value => typeof value === 'string' && value.trim().length > 0;
+function validateLesson(lesson) {
+  if (!lesson || typeof lesson !== 'object' || Array.isArray(lesson)) return 'Root harus berupa object JSON.';
+  for (const field of ['id', 'subject', 'status', 'accent', 'title', 'summary', 'objective']) {
+    if (!nonEmptyText(lesson[field])) return `Field "${field}" wajib diisi.`;
+  }
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(lesson.id)) return 'id hanya boleh memakai huruf kecil, angka, dan tanda hubung.';
+  if (!lessonAccents.has(lesson.accent)) return `accent harus salah satu dari: ${[...lessonAccents].join(', ')}.`;
+  if (!lesson.lesson || !['explanation', 'exampleLabel', 'example'].every(key => nonEmptyText(lesson.lesson[key]))) return 'lesson wajib berisi explanation, exampleLabel, dan example.';
+  if (!Array.isArray(lesson.concepts) || !lesson.concepts.length || lesson.concepts.some(item => !nonEmptyText(item?.label) || !nonEmptyText(item?.text))) return 'concepts harus berisi setidaknya satu item dengan label dan text.';
+
+  const activity = lesson.activity;
+  if (!activity || !['choice', 'classify', 'sequence', 'matching', 'compose'].includes(activity.type) || !nonEmptyText(activity.prompt) || !nonEmptyText(activity.success)) return 'activity wajib memiliki type yang didukung, prompt, dan success.';
+  if (activity.type !== 'compose' && !nonEmptyText(activity.retry)) return 'activity.retry wajib diisi selain untuk type compose.';
+  if (activity.type === 'choice') {
+    if (!Array.isArray(activity.options) || activity.options.length < 2 || activity.options.some(item => !nonEmptyText(item?.id) || !nonEmptyText(item?.label))) return 'choice.options harus berisi setidaknya dua item dengan id dan label.';
+    if (!activity.anyAnswer && (!nonEmptyText(activity.answer) || !activity.options.some(item => item.id === activity.answer))) return 'choice.answer harus cocok dengan salah satu options[].id, kecuali anyAnswer bernilai true.';
+  } else if (activity.type === 'classify') {
+    if (!Array.isArray(activity.categories) || !activity.categories.length || !Array.isArray(activity.items) || !activity.items.length || activity.items.some(item => !nonEmptyText(item?.id) || !nonEmptyText(item?.label) || !activity.categories.includes(item.answer))) return 'classify membutuhkan categories dan items; setiap item harus punya id, label, dan answer yang cocok dengan kategori.';
+  } else if (activity.type === 'sequence') {
+    if (!Array.isArray(activity.items) || activity.items.length < 2 || activity.items.some(item => !nonEmptyText(item?.id) || !nonEmptyText(item?.label))) return 'sequence.items harus berisi setidaknya dua langkah dengan id dan label.';
+  } else if (activity.type === 'matching') {
+    if (!Array.isArray(activity.pairs) || !activity.pairs.length || !Array.isArray(activity.choices) || !activity.choices.length || activity.pairs.some(item => !nonEmptyText(item?.id) || !nonEmptyText(item?.term) || !activity.choices.includes(item.answer))) return 'matching membutuhkan pairs dan choices; setiap pasangan harus memiliki id, term, dan answer yang cocok dengan choices.';
+  } else if (activity.type === 'compose') {
+    if (!Array.isArray(activity.shapes) || !activity.shapes.length || !Array.isArray(activity.colors) || !activity.colors.length || activity.shapes.some(item => !nonEmptyText(item?.id) || !nonEmptyText(item?.label) || !nonEmptyText(item?.symbol)) || activity.colors.some(item => !nonEmptyText(item?.id) || !nonEmptyText(item?.label) || !/^#[0-9a-f]{6}$/i.test(item?.value || ''))) return 'compose membutuhkan shapes dan colors yang valid.';
+  }
+  return null;
+}
+async function loadLessons() {
+  const files = (await readdir(lessonDirectory)).filter(name => /^\d{2,}-[a-z0-9-]+\.lesson\.json$/.test(name)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  const lessons = [];
+  const ids = new Set();
+  for (const file of files) {
+    let lesson;
+    try { lesson = JSON.parse(await readFile(resolve(lessonDirectory, file), 'utf8')); }
+    catch { throw new Error(`${file}: JSON tidak valid.`); }
+    const problem = validateLesson(lesson);
+    if (problem) throw new Error(`${file}: ${problem}`);
+    if (ids.has(lesson.id)) throw new Error(`${file}: id "${lesson.id}" sudah dipakai.`);
+    ids.add(lesson.id);
+    lessons.push(lesson);
+  }
+  return lessons;
+}
 const requestHandler = async (req, res) => {
   const requestUrl = new URL(req.url, 'http://localhost');
+  if (requestUrl.pathname === '/api/lessons' && req.method === 'GET') {
+    try {
+      const lessons = await loadLessons();
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(JSON.stringify(lessons));
+    } catch (error) {
+      res.writeHead(500, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ error: `Materi tidak dapat dimuat: ${error.message}` }));
+    }
+    return;
+  }
   const uploadMatch = requestUrl.pathname.match(/^\/api\/rooms\/([A-Z0-9]{6})\/presentation$/);
   const pdfMatch = requestUrl.pathname.match(/^\/api\/rooms\/([A-Z0-9]{6})\/presentation\.pdf$/);
   if (uploadMatch && req.method === 'POST') {
@@ -68,7 +125,7 @@ const requestHandler = async (req, res) => {
   const file = path === '/' ? 'index.html' : `.${path}`;
   try {
     const body = await readFile(resolve(root, 'dist', file));
-    const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+    const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
     res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream' }); res.end(body);
   } catch { res.writeHead(404); res.end('Not found'); }
 };

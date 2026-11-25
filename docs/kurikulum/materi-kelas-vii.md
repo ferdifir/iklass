@@ -2,7 +2,7 @@
 
 Satu unit pengantar per entri katalog. Setiap unit memuat tujuan, uraian konsep, contoh yang dibahas, dan latihan penerapan. Materi mapel pilihan/berbasis murid/sekolah ditandai sesuai konteks; rancangan per kelas adalah pemetaan awal fase, bukan ATP resmi.
 
-> Isi di bawah disalin dari data yang dipakai buku interaktif. Perbarui `src/data/grade7_lessons.js` lalu buat ulang dokumen ini agar catatan dan game tetap selaras.
+> Materi yang dibaca di buku interaktif sekarang dimuat dari satu file `content/lessons/*.lesson.json` per pelajaran. Dokumen ini adalah catatan kurikulum; gunakan file JSON tersebut untuk mengubah isi buku. Formatnya dijelaskan di [`content/lessons/README.md`](../../content/lessons/README.md).
 
 ## Agama dan Budi Pekerti — Jujur dalam tindakan kecil
 

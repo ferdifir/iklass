@@ -20,6 +20,35 @@ function getPdfJs() {
 }
 
 const touchControls = window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || innerWidth <= 760;
+const installButton = document.querySelector('#install-app');
+let deferredInstallPrompt = window.ruangKelasInstallPrompt || null;
+const appIsInstalled = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if (appIsInstalled) installButton.hidden = true;
+else if (deferredInstallPrompt) installButton.hidden = false;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  window.ruangKelasInstallPrompt = event;
+  installButton.hidden = false;
+});
+installButton.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  window.ruangKelasInstallPrompt = null;
+  installButton.hidden = true;
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  window.ruangKelasInstallPrompt = null;
+  installButton.hidden = true;
+});
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(error => {
+    console.warn('Service worker tidak dapat didaftarkan:', error);
+  });
+}
 const host = document.querySelector('#scene');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#c9ded5');
@@ -776,6 +805,7 @@ function syncPlayingState() {
 function setChatComposer(open, restorePointerLock = true) {
   if (open && (!gameStarted || !['teacher', 'player'].includes(networkRole) || !modal.hidden || !readerModal.hidden || playerEntry)) return;
   if (open === !chatComposer.hidden) return;
+  document.body.classList.toggle('chat-open', open);
   if (open) {
     chatHadPointerLock = !touchControls && document.pointerLockElement === renderer.domElement;
     chatComposer.hidden = false;

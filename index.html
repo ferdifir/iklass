@@ -4,7 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#dce8e2" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Ruang Kelas</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="/src/style.css" />
@@ -24,6 +30,7 @@
         <div class="lobby-actions">
           <button id="create-class" class="lobby-button">Buat kelas sebagai guru</button>
           <form id="join-class"><input id="player-name" aria-label="Nama pemain" placeholder="Nama pemain (opsional)" maxlength="24" autocomplete="nickname"><div class="join-code-row"><input id="class-code" aria-label="Kode kelas" placeholder="KODE KELAS" maxlength="6" autocomplete="off"><div class="join-actions"><button class="lobby-button secondary" name="mode" value="player">Masuk ke kelas</button><button class="lobby-button cctv-choice" name="mode" value="cctv">Lihat CCTV</button></div></div></form>
+          <button id="install-app" class="lobby-button install-app" type="button" hidden>Pasang aplikasi</button>
         </div>
       </section>
       <div id="room-badge" class="room-badge" hidden></div>
@@ -120,6 +127,12 @@
       </section>
       <div id="crosshair" aria-hidden="true"><span></span></div>
     </main>
+    <script>
+      window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        window.ruangKelasInstallPrompt = event;
+      });
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

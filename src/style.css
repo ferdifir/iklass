@@ -154,6 +154,7 @@ button { font: inherit; }
   cursor: pointer;
 }
 .hint[hidden], .board-modal[hidden] { display: none; }
+body.chat-open .hint { display: none; }
 .hint kbd { width: 21px; height: 21px; border-color: #ffffff65; background: #ffffff20; color: white; }
 .view-toggle[hidden] { display: none; }
 .view-toggle {
@@ -357,7 +358,9 @@ body.playing #crosshair { display: block; }
   display: flex;
   flex-direction: column;
   width: min(1040px, 100%);
-  height: min(760px, 94vh);
+  max-height: 94vh;
+  max-height: 94dvh;
+  overflow-y: auto;
   padding: 24px 26px 16px;
   border: 1px solid #dfe8e2;
   border-radius: 15px;
@@ -381,7 +384,7 @@ body.playing #crosshair { display: block; }
 .tool-button.clear-tool { margin-left: auto; }
 .board-text-input { width: min(230px, 24vw); min-width: 120px; padding: 8px 10px; border: 1px solid #d6e0d9; border-radius: 6px; background: #fff; color: #263e33; font: 13px 'DM Sans', sans-serif; }
 .board-text-input:focus { outline: 2px solid #819e8e; outline-offset: 1px; }
-#board-canvas { flex: 1; width: 100%; min-height: 0; border: 1px solid #293f38; border-radius: 8px; background: #354d48; cursor: crosshair; touch-action: none; }
+#board-canvas { flex: 0 0 auto; width: 100%; height: auto; aspect-ratio: 1500 / 520; border: 1px solid #293f38; border-radius: 8px; background: #354d48; cursor: crosshair; touch-action: none; }
 #board-canvas.is-text-mode { cursor: text; }
 .board-window footer { gap: 12px; margin-top: 11px; color: #83938b; font: 10px 'DM Mono', monospace; }
 
@@ -508,7 +511,7 @@ body.playing #crosshair { display: block; }
   .hud { padding: 16px; }
   .controls span, .controls i { display: none; }
   .controls { margin-left: auto; }
-  .board-window { height: min(620px, 94vh); padding: 18px 15px 12px; }
+  .board-window { padding: 18px 15px 12px; }
   .board-window h1 { font-size: 23px; }
   .board-tools { gap: 7px; margin: 15px 0 9px; flex-wrap: wrap; }
   .board-text-input { flex: 1; width: auto; min-width: 130px; }

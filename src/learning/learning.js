@@ -1,5 +1,3 @@
-import { grade7Lessons } from '../data/grade7_lessons.js';
-
 const PROGRESS_KEY = 'ruang-kelas-grade7-complete-v1';
 
 function element(tag, className, text) {
@@ -36,6 +34,8 @@ export function createLearningExperience({ modal, onOpen, onClose }) {
   const nextPage = modal.querySelector('#lesson-next');
   const bookPages = [introPage, concepts, examplePage, summaryPage, activityPage];
   const completed = readCompleted();
+  let lessons = [];
+  let catalogRequest = 0;
   let currentLesson = null;
   let currentPage = 0;
 
@@ -71,12 +71,12 @@ export function createLearningExperience({ modal, onOpen, onClose }) {
     catalog.replaceChildren();
 
     const summary = element('div', 'catalog-summary');
-    summary.append(element('span', 'catalog-count', `${grade7Lessons.length} PELAJARAN`));
+    summary.append(element('span', 'catalog-count', `${lessons.length} PELAJARAN`));
     summary.append(element('span', 'catalog-note', `${completed.size} selesai`));
     catalog.append(summary);
 
     const grid = element('div', 'course-grid');
-    for (const [index, lesson] of grade7Lessons.entries()) {
+    for (const [index, lesson] of lessons.entries()) {
       const button = element('button', `course-card accent-${lesson.accent}`);
       button.type = 'button';
       button.setAttribute('aria-label', `${lesson.subject}. ${lesson.status}. ${completed.has(lesson.id) ? 'Selesai' : 'Belum dimulai'}.`);
@@ -349,9 +349,34 @@ export function createLearningExperience({ modal, onOpen, onClose }) {
   }
 
   function openCatalog() {
-    renderCatalog();
     modal.hidden = false;
+    currentLesson = null;
+    lessonView.hidden = true;
+    catalog.hidden = false;
     onOpen?.();
+    loadCatalog();
+  }
+
+  async function loadCatalog() {
+    const request = ++catalogRequest;
+    catalog.replaceChildren(element('p', 'learning-subtitle', 'Memuat daftar pelajaran…'));
+    try {
+      const response = await fetch('/api/lessons', { cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Materi tidak dapat dimuat.');
+      if (!Array.isArray(result)) throw new Error('Format katalog materi tidak valid.');
+      if (request !== catalogRequest) return;
+      lessons = result;
+      renderCatalog();
+      if (!lessons.length) catalog.append(element('p', 'learning-subtitle', 'Belum ada materi di katalog.'));
+    } catch (error) {
+      if (request !== catalogRequest) return;
+      catalog.replaceChildren(element('p', 'learning-subtitle', error.message || 'Materi tidak dapat dimuat.'));
+      const retry = element('button', 'tool-button', 'Coba lagi');
+      retry.type = 'button';
+      retry.addEventListener('click', loadCatalog);
+      catalog.append(retry);
+    }
   }
 
   function close() {

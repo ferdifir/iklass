@@ -1,0 +1,56 @@
+{
+  "id": "ipa",
+  "subject": "Ilmu Pengetahuan Alam",
+  "status": "Wajib",
+  "accent": "green",
+  "title": "Komponen ekosistem",
+  "summary": "Membedakan komponen hidup dan tak hidup di sekitar sekolah.",
+  "objective": "Mengelompokkan komponen biotik dan abiotik serta menjelaskan keterkaitannya.",
+  "lesson": {
+    "explanation": "Ekosistem adalah kesatuan antara makhluk hidup dan lingkungan tak hidup yang saling berinteraksi di suatu tempat. Komponen biotik meliputi produsen, konsumen, dan pengurai. Tumbuhan hijau dapat menjadi produsen karena membuat makanan melalui fotosintesis. Konsumen memperoleh energi dengan memakan organisme lain, sedangkan pengurai membantu mengembalikan zat dari sisa makhluk hidup ke lingkungan.\n\nKomponen abiotik meliputi air, tanah, udara, suhu, dan cahaya. Komponen-komponen ini bukan sekadar daftar terpisah: ketersediaan air memengaruhi tumbuhan, tumbuhan menjadi makanan atau tempat hidup hewan, dan pengurai memengaruhi kesuburan tanah. Hubungan makan dan dimakan dapat digambarkan sebagai rantai makanan.\n\nDalam rantai makanan, arah panah menunjukkan perpindahan energi dari organisme yang dimakan ke pemakannya. Perubahan pada satu populasi dapat memengaruhi populasi lain. Kesimpulan IPA perlu didukung pengamatan, misalnya mencatat jumlah tumbuhan atau hewan pada area dan waktu tertentu.",
+    "exampleLabel": "Contoh · kebun sekolah",
+    "example": "Di kebun sekolah, tanaman menggunakan cahaya, air, dan mineral untuk tumbuh. Belalang memakan daun; burung dapat memakan belalang. Rantai makanannya ditulis tanaman → belalang → burung. Panah pertama menunjuk ke belalang karena energi berpindah dari tanaman yang dimakan ke belalang.\n\nJika kebun kekurangan air, tanaman dapat layu. Belalang mungkin berkurang karena sumber makanannya berkurang, lalu burung memiliki lebih sedikit mangsa. Ini dugaan hubungan yang perlu diuji dengan pengamatan; faktor lain seperti tempat berlindung dan cuaca juga dapat berpengaruh."
+  },
+  "concepts": [
+    {
+      "label": "Biotik",
+      "text": "Komponen biotik adalah makhluk hidup, misalnya tumbuhan, hewan, dan mikroorganisme."
+    },
+    {
+      "label": "Abiotik",
+      "text": "Komponen abiotik adalah bagian tak hidup, misalnya air, batu, udara, dan cahaya."
+    }
+  ],
+  "activity": {
+    "type": "classify",
+    "prompt": "Pilih kategori yang tepat untuk setiap komponen ekosistem berikut.",
+    "categories": [
+      "Biotik",
+      "Abiotik"
+    ],
+    "items": [
+      {
+        "id": "grass",
+        "label": "Rumput",
+        "answer": "Biotik"
+      },
+      {
+        "id": "sunlight",
+        "label": "Cahaya matahari",
+        "answer": "Abiotik"
+      },
+      {
+        "id": "ant",
+        "label": "Semut",
+        "answer": "Biotik"
+      },
+      {
+        "id": "stone",
+        "label": "Batu",
+        "answer": "Abiotik"
+      }
+    ],
+    "success": "Semua tepat. Ekosistem terbentuk dari hubungan komponen biotik dan abiotik.",
+    "retry": "Makhluk hidup termasuk biotik. Benda dan kondisi lingkungan yang tidak hidup termasuk abiotik."
+  }
+}

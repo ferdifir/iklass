@@ -1,0 +1,45 @@
+{
+  "id": "matematika",
+  "subject": "Matematika",
+  "status": "Wajib",
+  "accent": "violet",
+  "title": "Rasio dalam resep",
+  "summary": "Menggunakan perbandingan untuk menyesuaikan jumlah bahan.",
+  "objective": "Menentukan nilai yang sebanding dengan menggunakan faktor pengali.",
+  "lesson": {
+    "explanation": "Rasio membandingkan dua kuantitas dalam urutan tertentu. Rasio 2 : 3 berarti setiap 2 bagian kuantitas pertama dipasangkan dengan 3 bagian kuantitas kedua. Urutannya penting: rasio beras terhadap air tidak sama maknanya dengan rasio air terhadap beras. Samakan satuan sebelum membandingkan, misalnya mengubah semuanya menjadi gram atau gelas.\n\nRasio senilai diperoleh dengan mengalikan atau membagi kedua bilangan dengan faktor yang sama. Jika hanya satu bilangan yang dikalikan, hubungan perbandingannya berubah. Tabel rasio membantu melihat pasangan kuantitas dan menemukan nilai yang belum diketahui.\n\nPerbandingan senilai cocok ketika dua kuantitas bertambah atau berkurang dengan faktor tetap, seperti banyaknya bahan untuk beberapa porsi. Namun tidak semua situasi sebanding: menambah pekerja, misalnya, belum tentu membuat waktu selesai berkurang secara tepat jika tugas atau kondisi berubah.",
+    "exampleLabel": "Contoh bekerja · menggandakan resep",
+    "example": "Resep untuk 2 porsi memakai 2 gelas beras dan 3 gelas air. Untuk 4 porsi, faktor pengalinya 4 ÷ 2 = 2. Kalikan kedua bahan dengan faktor yang sama: beras 2 × 2 = 4 gelas dan air 3 × 2 = 6 gelas.\n\nPeriksa hasilnya: 4 : 6 dapat dibagi 2 sehingga menjadi 2 : 3, sama dengan rasio awal. Tabelnya: porsi 2 → beras 2 → air 3; porsi 4 → beras 4 → air 6. Pemeriksaan ini membantu menemukan kesalahan jika hanya jumlah beras yang digandakan."
+  },
+  "concepts": [
+    {
+      "label": "Rasio",
+      "text": "Rasio membandingkan dua jumlah. Rasio 2 : 3 berarti setiap 2 bagian pertama berpasangan dengan 3 bagian kedua."
+    },
+    {
+      "label": "Skala",
+      "text": "Jika satu jumlah dikalikan, jumlah pasangannya dikalikan dengan faktor yang sama."
+    }
+  ],
+  "activity": {
+    "type": "choice",
+    "prompt": "Resep memakai 2 gelas beras dan 3 gelas air. Jika berasnya menjadi 4 gelas, berapa gelas air yang diperlukan?",
+    "options": [
+      {
+        "id": "6",
+        "label": "6 gelas"
+      },
+      {
+        "id": "5",
+        "label": "5 gelas"
+      },
+      {
+        "id": "8",
+        "label": "8 gelas"
+      }
+    ],
+    "answer": "6",
+    "success": "Benar. Beras dikali 2, jadi air juga dikali 2: 3 × 2 = 6 gelas.",
+    "retry": "Cari faktor pengali dari 2 gelas menjadi 4 gelas, lalu kalikan jumlah air dengan faktor yang sama."
+  }
+}
