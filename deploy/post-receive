@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Hook post-receive di /srv/iklass/repo.git.
+# Setiap push ke main: build release baru, aktifkan, cek kesehatan.
+# Gagal health check otomatis kembali ke release sebelumnya.
+set -euo pipefail
+
+ROOT=/srv/iklass
+GIT_DIR=$ROOT/repo.git
+RELEASES=$ROOT/releases
+SERVICE=iklass-app.service
+KEEP=5
+PORT=5173
+
+activate() {
+  ln -sfn "$1" "$ROOT/current.new"
+  mv -Tf "$ROOT/current.new" "$ROOT/current"
+  systemctl restart "$SERVICE"
+}
+
+healthy() {
+  local body
+  body=$(curl -fsS --max-time 2 "http://127.0.0.1:$PORT/api/lessons" 2>/dev/null || true)
+  [[ "$body" == \[* ]]
+}
+
+wait_healthy() {
+  local attempts=$1
+  for _ in $(seq 1 "$attempts"); do
+    sleep 1
+    if healthy; then return 0; fi
+  done
+  return 1
+}
+
+while read -r _oldrev newrev ref; do
+  if [[ "$ref" != "refs/heads/main" ]]; then
+    echo "deploy: $ref dilewati (hanya main yang dideploy)"
+    continue
+  fi
+
+  exec 9>"$ROOT/.deploy.lock"
+  flock 9
+
+  sha=$(git --git-dir="$GIT_DIR" rev-parse --short=12 "$newrev")
+  release="$RELEASES/$sha"
+
+  echo "deploy: mulai $sha"
+
+  rm -rf "$release"
+  mkdir -p "$release"
+  git --git-dir="$GIT_DIR" --work-tree="$release" checkout -f "$newrev"
+
+  cd "$release"
+  npm ci --no-audit --no-fund
+  npm run build
+  if [[ ! -f "$release/dist/index.html" ]]; then
+    echo "deploy: build tidak menghasilkan dist/index.html"
+    exit 1
+  fi
+  chown -R iklass:iklass "$release"
+  echo "deploy: build selesai"
+
+  previous=$(readlink -f "$ROOT/current" 2>/dev/null || true)
+  activate "$release"
+
+  if ! wait_healthy 30; then
+    echo "deploy: health check gagal untuk $sha"
+    systemctl status "$SERVICE" --no-pager -n 20 || true
+    if [[ -n "$previous" && -f "$previous/server.js" ]]; then
+      echo "deploy: kembali ke $(basename "$previous")"
+      activate "$previous"
+      wait_healthy 20 || true
+    fi
+    exit 1
+  fi
+
+  current=$(readlink -f "$ROOT/current")
+  ls -1dt "$RELEASES"/*/ 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r old; do
+    [[ "$(readlink -f "$old")" == "$current" ]] && continue
+    rm -rf "$old"
+  done
+
+  echo "deploy: $sha aktif"
+done
