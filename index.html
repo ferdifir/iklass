@@ -21,7 +21,7 @@
       <div id="scene"></div>
       <section class="hud" aria-live="polite" hidden>
         <div class="brand"><span class="brand-mark">RK</span><span>RUANG KELAS</span></div>
-        <div id="controls-label" class="controls" aria-label="Kontrol keyboard"><span class="control-group"><span class="key-cluster"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>bergerak</span></span><i></i><span class="control-group"><kbd>SPACE</kbd><span>lompat</span></span><i></i><span class="control-group"><kbd>V</kbd><span>kamera CCTV</span></span><i></i><span class="control-group"><kbd>M</kbd><span id="mic-shortcut-state">mic mati</span></span><i></i><span class="control-group"><span>mouse untuk melihat</span></span></div>
+        <button id="help-toggle" class="help-toggle" type="button" aria-label="Panduan tombol" title="Panduan tombol (H)" hidden>?</button>
       </section>
       <section id="start" class="start-screen">
         <span class="eyebrow">SEKOLAH • RUANG 01</span>
@@ -32,6 +32,7 @@
           <form id="join-class"><input id="player-name" aria-label="Nama pemain" placeholder="Nama pemain (opsional)" maxlength="24" autocomplete="nickname"><div class="join-code-row"><input id="class-code" aria-label="Kode kelas" placeholder="KODE KELAS" maxlength="6" autocomplete="off"><div class="join-actions"><button class="lobby-button secondary" name="mode" value="player">Masuk ke kelas</button><button class="lobby-button cctv-choice" name="mode" value="cctv">Lihat CCTV</button></div></div></form>
           <button id="install-app" class="lobby-button install-app" type="button" hidden>Pasang aplikasi</button>
         </div>
+        <p class="start-hint">Saat bermain, tekan <kbd>H</kbd> untuk panduan tombol.</p>
       </section>
       <div id="room-badge" class="room-badge" hidden></div>
       <button id="hint" class="hint" type="button" hidden><kbd id="hint-key">E</kbd> <span id="hint-label">Buka papan tulis</span></button>
@@ -123,6 +124,13 @@
               <span id="lesson-status">Belum selesai</span>
             </footer>
           </section>
+        </div>
+      </section>
+      <section id="controls-modal" class="board-modal" hidden aria-label="Panduan tombol">
+        <div class="board-window help-window">
+          <header><div><span class="eyebrow">RUANG KELAS</span><h1>Panduan tombol</h1></div><button id="close-controls" class="close-button" aria-label="Tutup panduan tombol">×</button></header>
+          <div id="controls-label" class="controls controls-guide" aria-label="Kontrol keyboard"><span class="control-group"><span class="key-cluster"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>bergerak</span></span><i></i><span class="control-group"><kbd>SPACE</kbd><span>lompat</span></span><i></i><span class="control-group"><kbd>V</kbd><span>kamera CCTV</span></span><i></i><span class="control-group"><kbd>M</kbd><span id="mic-shortcut-state">mic mati</span></span><i></i><span class="control-group"><span>mouse untuk melihat</span></span></div>
+          <footer><span>Tekan <kbd>H</kbd> untuk membuka atau menutup panduan</span><span><kbd>Esc</kbd> juga menutup</span></footer>
         </div>
       </section>
       <div id="crosshair" aria-hidden="true"><span></span></div>

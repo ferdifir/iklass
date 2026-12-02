@@ -35,6 +35,41 @@ button { font: inherit; }
 .controls span { margin: 0; }
 .controls i { height: 15px; margin: 0 3px; border-left: 1px solid #ffffff45; }
 
+.help-toggle {
+  pointer-events: auto;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid #ffffffa8;
+  border-radius: 50%;
+  background: #edf2e9e8;
+  box-shadow: 0 4px 16px #253d3220;
+  color: #294239;
+  font: 700 17px 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+.help-toggle[hidden] { display: none; }
+.help-toggle:hover { background: #fff; }
+
+.start-hint { margin: 2px 0 0; color: #dfeae3; font-size: 12px; }
+.start-hint kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 21px;
+  padding: 0 5px;
+  border: 1px solid #ffffff70;
+  border-radius: 5px;
+  background: #ffffff20;
+  color: #fff;
+  font: 9px 'DM Mono', monospace;
+  vertical-align: middle;
+}
+
 .start-screen {
   position: fixed;
   inset: 0;
@@ -372,6 +407,39 @@ body.playing #crosshair { display: block; }
 .board-window .eyebrow { color: #688278; }
 .close-button { width: 36px; height: 36px; border: 1px solid #d6e0d9; border-radius: 50%; background: transparent; color: #40584f; font-size: 24px; cursor: pointer; }
 .close-button:hover { background: #e9efea; }
+
+.help-window { width: min(720px, 100%); }
+.controls-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  justify-content: start;
+  gap: 0 26px;
+  max-width: none;
+  margin: 18px 0 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #3f564c;
+  backdrop-filter: none;
+}
+.controls-guide i { display: none; }
+.controls-guide .control-group { gap: 9px; padding: 10px 0; border-bottom: 1px solid #e4ebe4; }
+.controls-guide kbd { border-color: #c7d5cb; background: #eef3ee; color: #294239; }
+.help-window footer { margin-top: 14px; }
+.help-window footer kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 21px;
+  padding: 0 5px;
+  border: 1px solid #cfdcd2;
+  border-radius: 5px;
+  background: #eef3ee;
+  color: #294239;
+  font: 9px 'DM Mono', monospace;
+}
 .board-tools { display: flex; align-items: center; gap: 9px; margin: 19px 0 11px; }
 .swatch { width: 24px; height: 24px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #f4f1df; box-shadow: 0 0 0 1px #bcc9c1; cursor: pointer; }
 .swatch.yellow { background: #f2d477; }
@@ -509,8 +577,6 @@ body.playing #crosshair { display: block; }
 
 @media (max-width: 600px) {
   .hud { padding: 16px; }
-  .controls span, .controls i { display: none; }
-  .controls { margin-left: auto; }
   .board-window { padding: 18px 15px 12px; }
   .board-window h1 { font-size: 23px; }
   .board-tools { gap: 7px; margin: 15px 0 9px; flex-wrap: wrap; }
@@ -539,15 +605,11 @@ body.playing #crosshair { display: block; }
 
 @media (min-width: 761px) and (max-width: 1000px) and (pointer: fine) {
   .hud { gap: 10px; padding: 14px 18px; }
-  .controls { max-width: calc(100vw - 205px); gap: 4px; padding: 7px 8px; font-size: 10px; }
-  .controls i { margin: 0 1px; }
-  .controls kbd { min-width: 19px; height: 21px; font-size: 9px; }
-  .controls .key-cluster kbd { min-width: 18px; }
   .room-badge { top: 59px; left: 18px; }
 }
 
 @media (pointer: coarse), (max-width: 760px) {
-  .brand, .controls { display: none; }
+  .brand, .help-toggle { display: none; }
   .room-badge[data-role="player"], .room-badge[data-role="cctv"] { display: none; }
   .room-badge { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
   .presentation-controls {
@@ -598,8 +660,6 @@ body.playing #crosshair { display: block; }
   .chat-send { width: 42px; height: 44px; padding: 0; }
   .chat-send span { display: none; }
   .cctv-help { bottom: max(82px, calc(env(safe-area-inset-bottom) + 68px)); }
-  .controls kbd { display: none; }
-  .controls { font-size: 10px; }
   .hint { right: max(20px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom)); left: auto; min-height: 48px; padding: 10px 14px; transform: none; }
   .hint kbd { min-width: 32px; width: auto; padding: 0 5px; }
   .board-modal { padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); }

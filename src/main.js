@@ -526,6 +526,10 @@ const classCodeInput = document.querySelector('#class-code');
 const playerNameInput = document.querySelector('#player-name');
 const modal = document.querySelector('#board-modal');
 const readerModal = document.querySelector('#reader-modal');
+const controlsModal = document.querySelector('#controls-modal');
+const helpToggle = document.querySelector('#help-toggle');
+const closeControlsButton = document.querySelector('#close-controls');
+function overlaysOpen() { return [modal, readerModal, controlsModal].some(element => !element.hidden); }
 const presentationControls = document.querySelector('#presentation-controls');
 const presentationPanelToggle = document.querySelector('#presentation-panel-toggle');
 const presentationFile = document.querySelector('#presentation-file');
@@ -576,7 +580,7 @@ function updatePresentationControls() {
   const hasDeck = !!presentationState;
   const teacherOnPlatform = networkRole === 'teacher' && !isSeated && camera.position.z <= TEACHING_PLATFORM_END_Z;
   const canControlPresentation = teacherAtDesk || (hasDeck && teacherOnPlatform);
-  presentationControls.hidden = !gameStarted || cctvMode || !canControlPresentation || !modal.hidden || !readerModal.hidden;
+  presentationControls.hidden = !gameStarted || cctvMode || !canControlPresentation || overlaysOpen();
   presentationPrevious.disabled = !hasDeck || !presentationState.active || presentationState.page <= 1;
   presentationNext.disabled = !hasDeck || !presentationState.active || presentationState.page >= presentationState.pageCount;
   presentationToggle.disabled = !hasDeck;
@@ -733,7 +737,7 @@ const playerControlsMarkup = controlsLabel.innerHTML;
 document.querySelector('#close-board').addEventListener('click', closeBoard);
 function syncMicToggle() {
   const enabled = classroomAudio.micEnabled;
-  const available = gameStarted && ['teacher', 'player'].includes(networkRole) && modal.hidden && readerModal.hidden;
+  const available = gameStarted && ['teacher', 'player'].includes(networkRole) && !overlaysOpen();
   const label = enabled ? 'Matikan mikrofon' : 'Nyalakan mikrofon';
   micToggle.hidden = !available;
   micToggle.disabled = !network.connected;
@@ -779,13 +783,14 @@ function showCctvHelp() {
 }
 function syncPlayingState() {
   const playing = touchControls ? gameStarted : document.pointerLockElement === renderer.domElement;
-  roomBadge.hidden = !gameStarted || !modal.hidden || !readerModal.hidden;
-  hud.hidden = !gameStarted || !modal.hidden || !readerModal.hidden;
+  roomBadge.hidden = !gameStarted || overlaysOpen();
+  hud.hidden = !gameStarted || overlaysOpen();
   start.hidden = gameStarted;
-  moveStick.hidden = !touchControls || !gameStarted || cctvMode || !!playerEntry || !modal.hidden || !readerModal.hidden;
-  jumpButton.hidden = !touchControls || !gameStarted || cctvMode || !!playerEntry || isSeated || !modal.hidden || !readerModal.hidden;
-  viewToggle.hidden = !gameStarted || networkRole === 'cctv' || !!playerEntry || !modal.hidden || !readerModal.hidden;
-  chatToggle.hidden = !gameStarted || !['teacher', 'player'].includes(networkRole) || !!playerEntry || !modal.hidden || !readerModal.hidden || !chatComposer.hidden;
+  moveStick.hidden = !touchControls || !gameStarted || cctvMode || !!playerEntry || overlaysOpen();
+  jumpButton.hidden = !touchControls || !gameStarted || cctvMode || !!playerEntry || isSeated || overlaysOpen();
+  viewToggle.hidden = !gameStarted || networkRole === 'cctv' || !!playerEntry || overlaysOpen();
+  helpToggle.hidden = touchControls || !gameStarted || overlaysOpen() || !!playerEntry || document.pointerLockElement === renderer.domElement;
+  chatToggle.hidden = !gameStarted || !['teacher', 'player'].includes(networkRole) || !!playerEntry || overlaysOpen() || !chatComposer.hidden;
   chatToggle.setAttribute('aria-expanded', String(!chatComposer.hidden));
   const viewLabel = cctvMode ? 'Kembali ke POV pemain' : 'Kamera CCTV';
   viewToggle.querySelector('.view-toggle-label').textContent = viewLabel;
@@ -796,14 +801,14 @@ function syncPlayingState() {
     ? (touchControls ? '<span>geser untuk menoleh</span><i></i><span>cubit untuk zoom</span>' : `<span class="control-group"><span>seret untuk menoleh</span></span><i></i><span class="control-group"><span>scroll untuk zoom</span></span>${networkRole === 'cctv' ? '' : '<i></i><span class="control-group"><kbd>V</kbd><span>kembali</span></span><i></i><span class="control-group"><kbd>M</kbd><span id="mic-shortcut-state">mic mati</span></span>'}`)
     : playerControlsMarkup;
   syncMicToggle();
-  cctvHelp.hidden = !cctvMode || !modal.hidden || !readerModal.hidden || performance.now() >= cctvHelpUntil;
+  cctvHelp.hidden = !cctvMode || overlaysOpen() || performance.now() >= cctvHelpUntil;
   cctvHelp.textContent = touchControls ? 'Geser untuk menoleh · cubit untuk zoom' : 'Seret untuk menoleh · scroll untuk zoom';
   document.body.classList.toggle('cctv-mode', cctvMode);
-  document.body.classList.toggle('playing', playing && !cctvMode && modal.hidden && readerModal.hidden);
+  document.body.classList.toggle('playing', playing && !cctvMode && !overlaysOpen());
   updatePresentationControls();
 }
 function setChatComposer(open, restorePointerLock = true) {
-  if (open && (!gameStarted || !['teacher', 'player'].includes(networkRole) || !modal.hidden || !readerModal.hidden || playerEntry)) return;
+  if (open && (!gameStarted || !['teacher', 'player'].includes(networkRole) || overlaysOpen() || playerEntry)) return;
   if (open === !chatComposer.hidden) return;
   document.body.classList.toggle('chat-open', open);
   if (open) {
@@ -845,7 +850,7 @@ chatComposer.addEventListener('submit', event => {
 });
 function setCctvMode(enabled) {
   if (networkRole === 'cctv') return;
-  if (!gameStarted || !modal.hidden || !readerModal.hidden || enabled === cctvMode) return;
+  if (!gameStarted || overlaysOpen() || enabled === cctvMode) return;
   if (enabled) {
     stopJump();
     savedPlayerCamera = camera.position.clone();
@@ -882,7 +887,7 @@ function zoomCctv(distanceFactor) {
   }
 }
 function onCctvPointerDown(event) {
-  if (!cctvMode || !gameStarted || !modal.hidden || !readerModal.hidden) return;
+  if (!cctvMode || !gameStarted || overlaysOpen()) return;
   if (event.pointerType === 'mouse' && event.button !== 0) return;
   event.preventDefault();
   cctvPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -925,6 +930,12 @@ viewToggle.addEventListener('click', (event) => {
   event.stopPropagation();
   setCctvMode(!cctvMode);
 });
+helpToggle.addEventListener('click', (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+  openControlsGuide();
+});
+closeControlsButton.addEventListener('click', () => closeControlsGuide());
 function resumeGame() {
   if (touchControls) {
     gameStarted = true;
@@ -948,6 +959,21 @@ const learning = createLearningExperience({
   },
 });
 function closeBoard() { modal.hidden = true; keys.clear(); resumeGame(); }
+function openControlsGuide() {
+  if (!gameStarted || !modal.hidden || !readerModal.hidden || !controlsModal.hidden) return;
+  keys.clear();
+  resetJoystick();
+  document.exitPointerLock?.();
+  controlsModal.hidden = false;
+  syncPlayingState();
+  closeControlsButton.focus({ preventScroll: true });
+}
+function closeControlsGuide() {
+  if (controlsModal.hidden) return;
+  controlsModal.hidden = true;
+  syncPlayingState();
+  if (!cctvMode) resumeGame();
+}
 function begin() {
   if (touchControls) {
     gameStarted = true;
@@ -1034,7 +1060,7 @@ createClassButton.addEventListener('click', () => { classroomAudio.preparePlayba
 joinClassForm.addEventListener('submit', event => { event.preventDefault(); const code = classCodeInput.value.trim().toUpperCase(); if (code.length !== 6) { lobbyStatus.textContent = 'Masukkan kode kelas 6 karakter.'; return; } const mode = event.submitter?.value === 'cctv' ? 'cctv' : 'player'; classroomAudio.preparePlayback(); lobbyStatus.textContent = 'Menghubungkan ke kelas…'; network.joinRoom(code, playerNameInput.value.trim(), mode); });
 network.resumeSaved();
 renderer.domElement.addEventListener('click', () => {
-  if (!touchControls && gameStarted && !cctvMode && document.pointerLockElement !== renderer.domElement && modal.hidden && readerModal.hidden) {
+  if (!touchControls && gameStarted && !cctvMode && document.pointerLockElement !== renderer.domElement && !overlaysOpen()) {
     renderer.domElement.requestPointerLock?.();
   }
 });
@@ -1049,6 +1075,8 @@ document.addEventListener('keydown', (event) => {
   if (event.code === 'KeyM' && event.repeat) return;
   if (event.code === 'Enter' && event.repeat) return;
   if (event.code === 'KeyF' && event.repeat) return;
+  if (event.code === 'KeyH' && event.repeat) return;
+  if (event.code === 'Escape' && !controlsModal.hidden) { event.preventDefault(); closeControlsGuide(); return; }
   if (event.code === 'Escape' && !chatComposer.hidden) { event.preventDefault(); chatCancel.click(); return; }
   if (event.code === 'Escape' && focusedSurfaceKind) { event.preventDefault(); toggleSurfaceFocus(); return; }
   if (event.code === 'Escape' && !modal.hidden) closeBoard();
@@ -1062,12 +1090,17 @@ document.addEventListener('keydown', (event) => {
     toggleSurfaceFocus();
     return;
   }
-  if (!isEditingText && event.code === 'Enter' && gameStarted && ['teacher', 'player'].includes(networkRole) && chatComposer.hidden && modal.hidden && readerModal.hidden && !playerEntry) {
+  if (!isEditingText && gameStarted && event.code === 'KeyH' && modal.hidden && readerModal.hidden && chatComposer.hidden) {
+    event.preventDefault();
+    if (controlsModal.hidden) openControlsGuide(); else closeControlsGuide();
+    return;
+  }
+  if (!isEditingText && event.code === 'Enter' && gameStarted && ['teacher', 'player'].includes(networkRole) && chatComposer.hidden && !overlaysOpen() && !playerEntry) {
     event.preventDefault();
     setChatComposer(true);
     return;
   }
-  const overlayOpen = !modal.hidden || !readerModal.hidden;
+  const overlayOpen = overlaysOpen();
   if (isEditingText || !gameStarted) return;
   // Mode CCTV melepas pointer lock, jadi tombol V harus tetap bisa keluar tanpa lock.
   if (!overlayOpen && !playerEntry && event.code === 'KeyV' && networkRole !== 'cctv'
@@ -1089,7 +1122,7 @@ document.addEventListener('keydown', (event) => {
 });
 document.addEventListener('keyup', (event) => keys.delete(event.code));
 document.addEventListener('mousemove', (event) => {
-  if (touchControls || document.pointerLockElement !== renderer.domElement || !modal.hidden || !readerModal.hidden) return;
+  if (touchControls || document.pointerLockElement !== renderer.domElement || overlaysOpen()) return;
   yaw -= event.movementX * 0.0022;
   pitch = THREE.MathUtils.clamp(pitch - event.movementY * 0.0018, -1.15, 1.15);
 });
@@ -1292,7 +1325,7 @@ function syncPlayerSeatReservations(players) {
 }
 function triggerJump() {
   const playing = touchControls ? gameStarted : document.pointerLockElement === renderer.domElement;
-  if (!playing || cctvMode || playerEntry || isSeated || !modal.hidden || !readerModal.hidden || jumpStartedAt !== null) return;
+  if (!playing || cctvMode || playerEntry || isSeated || overlaysOpen() || jumpStartedAt !== null) return;
   const time = clock.elapsedTime;
   if (time < nextJumpAt) return;
   jumpStartedAt = time;
@@ -1328,7 +1361,7 @@ let lastFrame = 0;
 
 function activateContextAction() {
   if (playerEntry) return;
-  if (!modal.hidden || !readerModal.hidden) return;
+  if (overlaysOpen()) return;
   if (focusedSurfaceKind) {
     toggleSurfaceFocus();
     return;
@@ -1418,7 +1451,7 @@ for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) mo
   if (event.pointerId === joystickPointerId) resetJoystick();
 });
 renderer.domElement.addEventListener('pointerdown', (event) => {
-  if (event.pointerType !== 'touch' || !touchControls || !gameStarted || cctvMode || !modal.hidden || !readerModal.hidden) return;
+  if (event.pointerType !== 'touch' || !touchControls || !gameStarted || cctvMode || overlaysOpen()) return;
   if (playerEntry) return;
   if (event.clientX <= innerWidth * 0.5 && event.clientY >= innerHeight * (2 / 3)) {
     beginJoystick(event, true);
@@ -1480,7 +1513,7 @@ function animate(now) {
     if (canWalkTo(camera.position.x, nextZ)) camera.position.z = nextZ;
   }
   if (!cctvMode) updateJump(clock.elapsedTime);
-  const presentationContext = `${networkRole}:${cctvMode}:${isSeated && seatedChair === teacherSeat}:${camera.position.z <= TEACHING_PLATFORM_END_Z}:${modal.hidden}:${readerModal.hidden}`;
+  const presentationContext = `${networkRole}:${cctvMode}:${isSeated && seatedChair === teacherSeat}:${camera.position.z <= TEACHING_PLATFORM_END_Z}:${overlaysOpen()}`;
   if (presentationContext !== lastPresentationContext) {
     if (touchControls && lastPresentationContext !== null) setPresentationPanelExpanded(false);
     lastPresentationContext = presentationContext;
@@ -1519,7 +1552,7 @@ function animate(now) {
     availableSurfaceKind = nextAvailableSurface;
     if (focusedSurfaceKind) updateFocusedSurface();
   }
-  surfaceFocus.hidden = !focusedSurfaceKind || !gameStarted || !modal.hidden || !readerModal.hidden;
+  surfaceFocus.hidden = !focusedSurfaceKind || !gameStarted || overlaysOpen();
   const nearestBoardX = THREE.MathUtils.clamp(camera.position.x, -2.6, 2.6);
   const boardDistance = Math.hypot(camera.position.x - nearestBoardX, camera.position.z + 6.625);
   nearBoard = ['teacher', 'player'].includes(networkRole) && !isSeated && !playerEntry && boardDistance <= 1.5 && centerRay.intersectObject(board).length > 0;
@@ -1560,7 +1593,7 @@ function animate(now) {
                   : '';
   const hasSurfaceAction = !!(focusedSurfaceKind || directlyViewedSurfaceKind || availableSurfaceKind);
   const noContextAction = !nearBoard && !nearBook && nearCurtain === null && !nearChair && !isSeated && !hasSurfaceAction;
-  hint.hidden = (cctvMode ? !hasSurfaceAction : noContextAction) || !!playerEntry || (!touchControls && !cctvMode && document.pointerLockElement !== renderer.domElement) || (touchControls && !gameStarted) || !modal.hidden || !readerModal.hidden;
+  hint.hidden = (cctvMode ? !hasSurfaceAction : noContextAction) || !!playerEntry || (!touchControls && !cctvMode && document.pointerLockElement !== renderer.domElement) || (touchControls && !gameStarted) || overlaysOpen();
   renderer.render(scene, camera);
 }
 requestAnimationFrame(animate);
