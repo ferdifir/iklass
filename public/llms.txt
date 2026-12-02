@@ -1,0 +1,45 @@
+# Ruang Kelas
+
+> Ruang kelas 3D multipemain di browser untuk belajar bersama: guru membuat kelas, murid bergabung dengan kode enam karakter dan masuk sebagai avatar, sementara penonton dapat mengikuti lewat kamera CCTV.
+
+Ruang Kelas adalah prototipe ruang kelas virtual berbasis web. Guru membuat kelas dan membagikan kode enam karakter. Selama kursi masih tersedia, pemain masuk sebagai avatar murid yang dapat bergerak, duduk, menulis di papan tulis bersama, membuka buku materi, dan mengobrol; jika kursi penuh, pemain bergabung sebagai penonton CCTV. Gerakan real-time dikirim lewat WebSocket. Aplikasi ini dapat dipasang sebagai PWA.
+
+## Aplikasi
+
+- [Ruang Kelas](https://iklass.ferdifir.my.id/): Beranda aplikasi. Buat kelas sebagai guru, atau masukkan kode kelas untuk bergabung sebagai murid atau CCTV.
+- [Manifest PWA](https://iklass.ferdifir.my.id/manifest.webmanifest): Metadata pemasangan aplikasi (nama, ikon, warna tema).
+- [Katalog materi (API)](https://iklass.ferdifir.my.id/api/lessons): Daftar pelajaran kelas VII dalam JSON, dibaca buku di dalam aplikasi saat dibuka.
+
+## Peran pengguna
+
+- Guru: membuat kelas, mengunggah presentasi PDF, menayangkannya, dan menulis di papan tulis.
+- Murid: bergabung dengan kode kelas selama kursi tersedia; bergerak, duduk, menulis di papan, dan membuka buku materi.
+- CCTV: menonton kelas dari sudut belakang atas tanpa memakai kursi; tersedia langsung atau otomatis saat kelas penuh.
+
+## Kontrol
+
+- `W A S D` atau tombol panah: bergerak.
+- `Space`: melompat singkat.
+- `E`: membuka papan tulis, duduk/berdiri di dekat kursi, atau mengarahkan pandangan ke buku untuk memilih mata pelajaran.
+- `V`: berpindah ke kamera CCTV.
+- `M`: menyalakan atau mematikan mikrofon.
+- `Enter`: membuka chat kelas.
+- Mouse: melihat sekeliling. `Esc`: melepaskan pointer atau menutup jendela.
+- Ponsel: sentuh area kiri-bawah untuk joystick bergerak, geser area lain untuk melihat.
+
+## Materi
+
+- Buku memuat materi kelas VII (mis. Matematika, IPA) dengan penjelasan, contoh, konsep, dan aktivitas interaktif (pilihan ganda, klasifikasi, urutan, pencocokan, menyusun).
+- Materi dimuat dinamis dari satu file JSON per pelajaran; katalog memeriksa format saat dibuka.
+
+## Catatan teknis
+
+- Frontend: JavaScript modular dengan Three.js; dibangun dengan Vite.
+- Backend/transport: Node.js (>= 22.13) tanpa framework, komunikasi real-time lewat WebSocket (`ws`).
+- Penyimpanan: SQLite untuk kode kelas, token sesi, nama, tampilan, kursi, dan hordeng; sesi player/CCTV dapat disambung kembali hingga 30 menit.
+- Presentasi PDF dirender di klien dengan `pdfjs-dist`.
+- Bahasa antarmuka: Indonesia.
+
+## Opsional
+
+- [Deploy & arsitektur](https://iklass.ferdifir.my.id/): Aplikasi berjalan sebagai layanan Node.js di balik nginx dengan TLS; konten statis disajikan dari hasil build.
