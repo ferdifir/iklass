@@ -1068,11 +1068,15 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   const overlayOpen = !modal.hidden || !readerModal.hidden;
-  if (isEditingText || !gameStarted || (!touchControls && document.pointerLockElement !== renderer.domElement)) return;
-  if (!overlayOpen && !playerEntry && event.code === 'KeyV' && networkRole !== 'cctv') {
+  if (isEditingText || !gameStarted) return;
+  // Mode CCTV melepas pointer lock, jadi tombol V harus tetap bisa keluar tanpa lock.
+  if (!overlayOpen && !playerEntry && event.code === 'KeyV' && networkRole !== 'cctv'
+    && (cctvMode || touchControls || document.pointerLockElement === renderer.domElement)) {
     event.preventDefault();
     setCctvMode(!cctvMode);
+    return;
   }
+  if (!touchControls && document.pointerLockElement !== renderer.domElement) return;
   if (!overlayOpen && !playerEntry && !cctvMode && ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code)) { keys.add(event.code); event.preventDefault(); }
   if (!overlayOpen && !playerEntry && event.code === 'KeyM' && ['teacher', 'player'].includes(networkRole)) {
     event.preventDefault(); micToggle.click();
