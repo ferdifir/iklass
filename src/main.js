@@ -529,7 +529,12 @@ const readerModal = document.querySelector('#reader-modal');
 const controlsModal = document.querySelector('#controls-modal');
 const helpToggle = document.querySelector('#help-toggle');
 const closeControlsButton = document.querySelector('#close-controls');
-function overlaysOpen() { return [modal, readerModal, controlsModal].some(element => !element.hidden); }
+const endSessionModal = document.querySelector('#end-session-modal');
+const endSessionButton = document.querySelector('#end-session');
+const confirmEndButton = document.querySelector('#confirm-end-session');
+const cancelEndSessionButton = document.querySelector('#cancel-end-session');
+const dismissEndSessionButton = document.querySelector('#dismiss-end-session');
+function overlaysOpen() { return [modal, readerModal, controlsModal, endSessionModal].some(element => !element.hidden); }
 const presentationControls = document.querySelector('#presentation-controls');
 const presentationPanelToggle = document.querySelector('#presentation-panel-toggle');
 const presentationFile = document.querySelector('#presentation-file');
@@ -789,6 +794,7 @@ function syncPlayingState() {
   moveStick.hidden = !touchControls || !gameStarted || cctvMode || !!playerEntry || overlaysOpen();
   jumpButton.hidden = !touchControls || !gameStarted || cctvMode || !!playerEntry || isSeated || overlaysOpen();
   viewToggle.hidden = !gameStarted || networkRole === 'cctv' || !!playerEntry || overlaysOpen();
+  endSessionButton.hidden = networkRole !== 'teacher' || !gameStarted || !!playerEntry || overlaysOpen();
   helpToggle.hidden = touchControls || !gameStarted || overlaysOpen() || !!playerEntry || document.pointerLockElement === renderer.domElement;
   chatToggle.hidden = !gameStarted || !['teacher', 'player'].includes(networkRole) || !!playerEntry || overlaysOpen() || !chatComposer.hidden;
   chatToggle.setAttribute('aria-expanded', String(!chatComposer.hidden));
@@ -936,6 +942,14 @@ helpToggle.addEventListener('click', (event) => {
   openControlsGuide();
 });
 closeControlsButton.addEventListener('click', () => closeControlsGuide());
+endSessionButton.addEventListener('click', (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+  openEndSessionConfirm();
+});
+confirmEndButton.addEventListener('click', confirmEndSession);
+cancelEndSessionButton.addEventListener('click', closeEndSessionConfirm);
+dismissEndSessionButton.addEventListener('click', closeEndSessionConfirm);
 function resumeGame() {
   if (touchControls) {
     gameStarted = true;
@@ -973,6 +987,27 @@ function closeControlsGuide() {
   controlsModal.hidden = true;
   syncPlayingState();
   if (!cctvMode) resumeGame();
+}
+function openEndSessionConfirm() {
+  if (networkRole !== 'teacher' || !gameStarted || overlaysOpen()) return;
+  keys.clear();
+  resetJoystick();
+  document.exitPointerLock?.();
+  endSessionModal.hidden = false;
+  syncPlayingState();
+  confirmEndButton.focus({ preventScroll: true });
+}
+function closeEndSessionConfirm() {
+  if (endSessionModal.hidden) return;
+  endSessionModal.hidden = true;
+  syncPlayingState();
+  if (!cctvMode) resumeGame();
+}
+function confirmEndSession() {
+  if (networkRole !== 'teacher' || !network.connected) { closeEndSessionConfirm(); return; }
+  endSessionModal.hidden = true;
+  syncPlayingState();
+  network.endRoom();
 }
 function begin() {
   if (touchControls) {
@@ -1048,12 +1083,16 @@ network.addEventListener('peer_presence', event => {
 });
 network.addEventListener('error', event => { lobbyStatus.textContent = event.detail.message; start.hidden = false; });
 network.addEventListener('disconnect', () => { if (networkRole) lobbyStatus.textContent = 'Koneksi terputus. Mencoba menyambungkan kembali…'; });
-network.addEventListener('room_closed', () => {
+network.addEventListener('room_closed', (event) => {
+  const wasTeacher = networkRole === 'teacher';
+  const reason = event.detail?.reason;
   networkRole = null; gameStarted = false; cctvMode = false; speakingPeers.clear();
   focusedSurfaceKind = null; availableSurfaceKind = null; directlyViewedSurfaceKind = null; surfaceFocus.hidden = true;
   applyPresentationState(null);
   roomBadge.hidden = true; start.hidden = false;
-  lobbyStatus.textContent = 'Kelas ditutup karena guru terputus.';
+  lobbyStatus.textContent = reason === 'teacher_ended'
+    ? (wasTeacher ? 'Kelas telah diakhiri.' : 'Kelas diakhiri oleh guru.')
+    : 'Kelas ditutup karena guru terputus.';
   syncPlayingState();
 });
 createClassButton.addEventListener('click', () => { classroomAudio.preparePlayback(); lobbyStatus.textContent = 'Membuat kelas…'; network.createRoom(); });
@@ -1076,6 +1115,7 @@ document.addEventListener('keydown', (event) => {
   if (event.code === 'Enter' && event.repeat) return;
   if (event.code === 'KeyF' && event.repeat) return;
   if (event.code === 'KeyH' && event.repeat) return;
+  if (event.code === 'Escape' && !endSessionModal.hidden) { event.preventDefault(); closeEndSessionConfirm(); return; }
   if (event.code === 'Escape' && !controlsModal.hidden) { event.preventDefault(); closeControlsGuide(); return; }
   if (event.code === 'Escape' && !chatComposer.hidden) { event.preventDefault(); chatCancel.click(); return; }
   if (event.code === 'Escape' && focusedSurfaceKind) { event.preventDefault(); toggleSurfaceFocus(); return; }

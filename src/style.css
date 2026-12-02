@@ -35,6 +35,23 @@ button { font: inherit; }
 .controls span { margin: 0; }
 .controls i { height: 15px; margin: 0 3px; border-left: 1px solid #ffffff45; }
 
+.hud-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.end-session {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid #ffffff75;
+  border-radius: 7px;
+  background: #263d33db;
+  box-shadow: 0 5px 20px #18312830;
+  color: #f4f5e9;
+  font: 600 12px 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+.end-session[hidden] { display: none; }
+.end-session:hover { background: #405d49ed; }
 .help-toggle {
   pointer-events: auto;
   display: grid;
@@ -42,14 +59,14 @@ button { font: inherit; }
   place-items: center;
   width: 40px;
   height: 40px;
-  margin-left: auto;
+  margin-left: 0;
   padding: 0;
-  border: 1px solid #ffffffa8;
-  border-radius: 50%;
-  background: #edf2e9e8;
-  box-shadow: 0 4px 16px #253d3220;
-  color: #294239;
-  font: 700 17px 'DM Sans', sans-serif;
+  border: 1px solid #ffffff75;
+  border-radius: 7px;
+  background: #263d33db;
+  box-shadow: 0 5px 20px #18312830;
+  color: #f4f5e9;
+  font: 600 16px 'DM Sans', sans-serif;
   cursor: pointer;
 }
 .help-toggle[hidden] { display: none; }
@@ -440,6 +457,14 @@ body.playing #crosshair { display: block; }
   color: #294239;
   font: 9px 'DM Mono', monospace;
 }
+.confirm-window { width: min(440px, 100%); }
+.confirm-text { margin: 16px 0 4px; color: #4c6157; font-size: 14px; line-height: 1.6; }
+.confirm-window .confirm-actions { justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.confirm-window .confirm-actions button { padding: 10px 16px; border: 1px solid #cfdcd2; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.confirm-cancel { background: transparent; color: #40584f; }
+.confirm-cancel:hover { background: #e9efea; }
+.confirm-accept { border-color: #c25b4a; background: #c65a49; color: #fff; }
+.confirm-accept:hover { background: #b34c3c; }
 .board-tools { display: flex; align-items: center; gap: 9px; margin: 19px 0 11px; }
 .swatch { width: 24px; height: 24px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #f4f1df; box-shadow: 0 0 0 1px #bcc9c1; cursor: pointer; }
 .swatch.yellow { background: #f2d477; }

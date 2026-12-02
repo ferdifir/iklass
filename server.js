@@ -320,9 +320,9 @@ function leave(slot) {
   }
   if (room.teacher?.ws) send(room.teacher.ws, 'peer_presence', { peers: presence(room) });
 }
-function closeRoom(room) {
+function closeRoom(room, reason = 'teacher_disconnected') {
   if (rooms.get(room.code) !== room) return;
-  broadcast(room, 'room_closed');
+  broadcast(room, 'room_closed', { reason });
   for (const peer of [...room.players.values(), ...room.viewers.values()]) if (peer.timer) clearTimeout(peer.timer);
   if (room.teacher?.timer) clearTimeout(room.teacher.timer);
   rooms.delete(room.code);
@@ -428,6 +428,11 @@ function connect(ws, msg) {
   }
   const slot = ws.slot;
   if (!slot) return fail('Buat atau gabung kelas terlebih dahulu.');
+  if (msg.type === 'end_room') {
+    if (slot.role !== 'teacher') return fail('Hanya guru yang dapat mengakhiri kelas.');
+    closeRoom(slot.room, 'teacher_ended');
+    return;
+  }
   if (msg.type === 'teacher_state') {
     if (slot.role !== 'teacher') return fail('Hanya guru yang dapat mengubah keadaan kelas.');
     slot.room.state = cleanTeacherState(slot.room, msg.state);

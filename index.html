@@ -21,7 +21,10 @@
       <div id="scene"></div>
       <section class="hud" aria-live="polite" hidden>
         <div class="brand"><span class="brand-mark">RK</span><span>RUANG KELAS</span></div>
-        <button id="help-toggle" class="help-toggle" type="button" aria-label="Panduan tombol" title="Panduan tombol (H)" hidden>?</button>
+        <div class="hud-actions">
+          <button id="end-session" class="end-session" type="button" aria-label="Akhiri kelas" title="Akhiri kelas" hidden>Akhiri kelas</button>
+          <button id="help-toggle" class="help-toggle" type="button" aria-label="Panduan tombol" title="Panduan tombol (H)" hidden>?</button>
+        </div>
       </section>
       <section id="start" class="start-screen">
         <span class="eyebrow">SEKOLAH • RUANG 01</span>
@@ -131,6 +134,13 @@
           <header><div><span class="eyebrow">RUANG KELAS</span><h1>Panduan tombol</h1></div><button id="close-controls" class="close-button" aria-label="Tutup panduan tombol">×</button></header>
           <div id="controls-label" class="controls controls-guide" aria-label="Kontrol keyboard"><span class="control-group"><span class="key-cluster"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>bergerak</span></span><i></i><span class="control-group"><kbd>SPACE</kbd><span>lompat</span></span><i></i><span class="control-group"><kbd>V</kbd><span>kamera CCTV</span></span><i></i><span class="control-group"><kbd>M</kbd><span id="mic-shortcut-state">mic mati</span></span><i></i><span class="control-group"><span>mouse untuk melihat</span></span></div>
           <footer><span>Tekan <kbd>H</kbd> untuk membuka atau menutup panduan</span><span><kbd>Esc</kbd> juga menutup</span></footer>
+        </div>
+      </section>
+      <section id="end-session-modal" class="board-modal" hidden aria-label="Konfirmasi akhiri kelas">
+        <div class="board-window confirm-window">
+          <header><div><span class="eyebrow">RUANG KELAS</span><h1>Akhiri kelas?</h1></div><button id="cancel-end-session" class="close-button" aria-label="Batal">×</button></header>
+          <p class="confirm-text">Semua pemain dan penonton akan keluar dari kelas ini, dan kode kelasnya tidak bisa dipakai lagi. Tindakan ini tidak dapat dibatalkan.</p>
+          <footer class="confirm-actions"><button id="dismiss-end-session" class="confirm-cancel" type="button">Batal</button><button id="confirm-end-session" class="confirm-accept" type="button">Akhiri kelas</button></footer>
         </div>
       </section>
       <div id="crosshair" aria-hidden="true"><span></span></div>

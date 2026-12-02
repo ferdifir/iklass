@@ -66,6 +66,9 @@ export class ClassroomNetwork extends EventTarget {
   controlPresentation(action) {
     if (this.connected && this.role === 'teacher') this.send('presentation_control', { action });
   }
+  endRoom() {
+    if (this.connected && this.role === 'teacher') this.send('end_room');
+  }
   sendAudioSignal(to, signal) {
     if (this.connected && to && signal) this.send('audio_signal', { to, signal });
   }
