@@ -1,0 +1,36 @@
+{
+  "versi": 1,
+  "judul": "Ujian mendadak di Senin pagi",
+  "durasi": 22,
+  "pemeran": {
+    "Pak Budi": {"di": "pintu", "tampilan": {"topColor": "#4d8266"}},
+    "Rani": {"di": "kursi-2", "pose": "duduk", "tampilan": {"hairStyle": "long", "topColor": "#bc5263"}},
+    "Dito": {"di": "kursi-3", "pose": "duduk"},
+    "Sari": {"di": "kursi-6", "pose": "duduk"}
+  },
+  "properti": {
+    "soal": {"jenis": "lembar-soal", "di": "meja-guru"},
+    "tas-rani": {"jenis": "tas", "di": "lantai-2"}
+  },
+  "abaAba": [
+    {"detik": 0, "aksi": "kamera", "shot": "wide"},
+    {"detik": 0, "aksi": "pintu", "buka": true, "durasi": 0.5},
+    {"detik": 0.5, "aksi": "jalan", "siapa": "Pak Budi", "lewat": ["lorong-belakang", "lorong-depan", "depan-meja-guru"], "durasi": 7},
+    {"detik": 2, "aksi": "pintu", "buka": false, "durasi": 0.8},
+    {"detik": 7.5, "aksi": "hadap", "siapa": "Pak Budi", "ke": "meja-guru"},
+    {"detik": 8, "aksi": "kamera", "shot": "medium", "ke": "Pak Budi", "durasi": 0.8},
+    {"detik": 8, "aksi": "gestur", "siapa": "Pak Budi", "jenis": "raih", "durasi": 0.8},
+    {"detik": 8.5, "aksi": "pegang", "siapa": "Pak Budi", "benda": "soal", "durasi": 0.28},
+    {"detik": 9, "aksi": "hadap", "siapa": "Pak Budi", "ke": "Rani"},
+    {"detik": 10, "aksi": "dialog", "siapa": "Pak Budi", "teks": "Simpan bukunya. Hari ini kita ujian.", "durasi": 3},
+    {"detik": 13, "aksi": "kamera", "shot": "close-up", "ke": "Rani"},
+    {"detik": 13, "aksi": "ekspresi", "siapa": "Rani", "jenis": "kaget"},
+    {"detik": 14, "aksi": "tengok", "siapa": "Rani", "ke": "Dito"},
+    {"detik": 14, "aksi": "ekspresi", "siapa": "Dito", "jenis": "kaget"},
+    {"detik": 15, "aksi": "tengok", "siapa": "Rani", "ke": "Pak Budi"},
+    {"detik": 15, "aksi": "dialog", "siapa": "Rani", "teks": "Pak… hari ini Senin.", "durasi": 2.5},
+    {"detik": 18, "aksi": "kamera", "shot": "medium", "ke": "Pak Budi"},
+    {"detik": 18, "aksi": "ekspresi", "siapa": "Pak Budi", "jenis": "senang"},
+    {"detik": 18.5, "aksi": "dialog", "siapa": "Pak Budi", "teks": "Betul. Tulis tanggalnya di pojok kanan.", "durasi": 3}
+  ]
+}

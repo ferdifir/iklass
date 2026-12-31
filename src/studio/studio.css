@@ -1,0 +1,63 @@
+.studio-link { text-align: center; text-decoration: none; }
+body.studio-mode #game > :not(#scene, #studio) { display: none !important; }
+body.studio-mode > :not(#game, script) { display: none !important; }
+#studio { color: #f8f3e8; font: 14px/1.45 system-ui, sans-serif; }
+#studio [hidden] { display: none; }
+.studio-panel, .studio-transport {
+  position: fixed;
+  z-index: 10;
+  background: #152320f5;
+  border: 1px solid #ffffff26;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px #0004;
+  padding: 12px;
+}
+.studio-panel { top: 12px; left: 12px; width: min(350px, calc(100vw - 24px)); max-height: calc(100dvh - 130px); overflow: auto; }
+.studio-panel header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.studio-panel a { color: #bee9d7; }
+.studio-panel textarea {
+  display: block;
+  width: 100%;
+  height: min(40vh, 330px);
+  margin: 5px 0 8px;
+  padding: 9px;
+  border-radius: 6px;
+  border: 1px solid #ffffff44;
+  background: #0c1614;
+  color: #f8f3e8;
+  font: 13px/1.4 ui-monospace, monospace;
+  resize: vertical;
+}
+.studio-row, .studio-transport { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+#studio button, .studio-file {
+  background: #304d43;
+  color: #fff;
+  border: 1px solid #ffffff26;
+  border-radius: 5px;
+  padding: 4px 7px;
+  font: inherit;
+  cursor: pointer;
+}
+.studio-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.studio-file:focus-within { outline: 2px solid #bee9d7; }
+.studio-panel details { margin-top: 8px; }
+.studio-panel details p { overflow-wrap: anywhere; }
+.studio-status { margin: 8px 0 0; }
+.studio-transport { bottom: 12px; left: 50%; width: min(560px, calc(100vw - 24px)); transform: translateX(-50%); }
+.studio-transport input { flex: 1; min-width: 45px; }
+.studio-subtitle {
+  position: fixed;
+  z-index: 11;
+  bottom: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 85vw;
+  padding: 5px 13px;
+  background: #000c;
+  border-radius: 6px;
+  font-size: clamp(14px, 2.4vw, 28px);
+  text-align: center;
+}
+.studio-recording .studio-panel, .studio-recording .studio-transport { display: none; }
+.studio-recording .studio-subtitle { bottom: 4vh; }

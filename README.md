@@ -13,6 +13,10 @@ Memerlukan Node.js 22.13 atau lebih baru. Lokasi database dapat diubah dengan `D
 
 Buka alamat lokal. Buat kelas sebagai guru di satu browser, lalu masukkan kode kelas di perangkat lain. Pemain masuk sebagai murid selama kursi tersedia, atau otomatis menjadi penonton CCTV jika kelas penuh. Jalankan server pada alamat yang dapat dijangkau perangkat lain saat menguji jaringan lokal.
 
+## Studio konten
+
+Pilih **Buka Studio** di lobi untuk memutar, mengedit, dan merekam adegan kelas dari naskah JSON. Lihat [format naskah dan daftar aksi](src/studio/README.md).
+
 ## Aplikasi mobile dan offline
 
 Ruang Kelas dapat dipasang dari browser yang mendukung PWA melalui tombol **Pasang aplikasi** atau menu instalasi browser. Pemasangan di perangkat selain localhost memerlukan HTTPS. App shell dan aset yang sudah dibangun disimpan untuk dibuka kembali tanpa jaringan; materi pelajaran yang pernah dimuat juga tersedia dari cache. Kelas multiplayer, CCTV, chat, papan tulis bersama, dan presentasi tetap memerlukan koneksi ke server.

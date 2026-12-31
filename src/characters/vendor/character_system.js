@@ -549,7 +549,7 @@ function sculptTorsoVox(a) {
   return v;
 }
 
-function sculptHeadVox(a) {
+function sculptHeadVox(a, expression) {
   const v = new Vox(419);
   const skin = a.skin;
   const [sr, sg, sb] = hexToRgb(skin);
@@ -878,6 +878,33 @@ function sculptHeadVox(a) {
     v.box(-1, 1, 3, 1, 2, 4, tongueCol);
   }
 
+  if (expression) {
+    v.box(-3, 1, 3, 3, 7, 4, skin);
+    for (const x of [-3, 1]) {
+      if (expression === "senang" || expression === "kedip") {
+        v.box(x, 4, 3, x + 2, 5, 4, mouthCol);
+      } else {
+        v.box(x, 4, 3, x + 2, expression === "kaget" ? 7 : 6, 4, whiteEye);
+        v.put(x + 1, 5, 3, mouthCol);
+      }
+    }
+    const open = expression === "kaget" || expression === "bicara";
+    v.box(-1, 1, 3, 1, open ? 3 : 2, 4, mouthCol);
+    if (expression === "senang") {
+      v.put(-2, 2, 3, mouthCol);
+      v.put(1, 2, 3, mouthCol);
+    }
+    if (expression === "marah" || expression === "sedih") {
+      const angry = expression === "marah";
+      v.put(-3, angry ? 6 : 5, 3, browCol);
+      v.put(-2, angry ? 5 : 6, 3, browCol);
+      v.put(1, angry ? 5 : 6, 3, browCol);
+      v.put(2, angry ? 6 : 5, 3, browCol);
+      v.put(-2, 1, 3, mouthCol);
+      v.put(1, 1, 3, mouthCol);
+    }
+  }
+
   return v;
 }
 
@@ -1023,6 +1050,7 @@ export function buildCharacterAvatarRig(appearance, options = {}) {
   let currentAppearance = sanitizeAppearance(appearance);
   let currentSig = "";
   let fpMode = false;
+  let expression = null;
   let gaitPhase = 0;
   let smoothBodyLift = 0;
   let smoothTorsoRx = 0;
@@ -1036,7 +1064,6 @@ export function buildCharacterAvatarRig(appearance, options = {}) {
 
   function rebuildParts(cleanApp) {
     disposeObjectGeometries(torsoPivot);
-    disposeObjectGeometries(headPivot);
     disposeObjectGeometries(leftArm);
     disposeObjectGeometries(rightArm);
     disposeObjectGeometries(leftLeg);
@@ -1052,12 +1079,7 @@ export function buildCharacterAvatarRig(appearance, options = {}) {
     torsoMesh.position.set(0, 0, -0.25 * s);
     torsoPivot.add(torsoMesh);
 
-    const headMesh = buildVoxelMesh(sculptHeadVox(cleanApp), {
-      scale: vs,
-      depthLayer: 1,
-      castShadow: Boolean(castShadow),
-    });
-    headPivot.add(headMesh);
+    rebuildHead();
 
     const lArmMesh = buildVoxelMesh(sculptArmVox(cleanApp, true), {
       scale: vs,
@@ -1090,6 +1112,21 @@ export function buildCharacterAvatarRig(appearance, options = {}) {
     });
     rLegMesh.position.set(-0.25 * s, -0.1 * s, 0);
     rightLeg.add(rLegMesh);
+  }
+
+  function rebuildHead() {
+    disposeObjectGeometries(headPivot);
+    headPivot.add(buildVoxelMesh(sculptHeadVox(currentAppearance, expression), {
+      scale: vs,
+      depthLayer: 1,
+      castShadow: Boolean(castShadow),
+    }));
+  }
+
+  function setExpression(nextExpression) {
+    if (expression === nextExpression) return;
+    expression = nextExpression;
+    rebuildHead();
   }
 
   function setAppearance(nextAppearance) {
@@ -1278,6 +1315,7 @@ export function buildCharacterAvatarRig(appearance, options = {}) {
     rightLeg,
     getAppearance: () => ({ ...currentAppearance }),
     setAppearance,
+    setExpression,
     setFirstPersonMode,
     applyPose,
     dispose,

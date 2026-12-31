@@ -8,6 +8,7 @@ import { canWalkTo, CLASSROOM_AVATAR_SCALE, CLASSROOM_REAR_Z, findSeatExitPositi
 import { ClassroomNetwork } from './network/classroom_network.js';
 import { ClassroomAudio } from './network/classroom_audio.js';
 import { buildCharacterAvatarRig, createCharacterNameplate, createChatBubble, createVoiceIndicator, RemotePlayerManager, randomizeAppearance, sanitizeAppearance } from './characters/vendor/character_system.js';
+import { mountStudio } from './studio/studio.js';
 import { CHAT_BUBBLE_DURATION, MAX_CHAT_LENGTH } from './network/chat_constants.js';
 
 let pdfjsLibPromise;
@@ -49,6 +50,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     console.warn('Service worker tidak dapat didaftarkan:', error);
   });
 }
+const studioMode = new URLSearchParams(location.search).has('studio');
 const host = document.querySelector('#scene');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#c9ded5');
@@ -1109,6 +1111,7 @@ document.addEventListener('pointerlockchange', () => {
 let isSeated = false;
 let seatedChair = null;
 document.addEventListener('keydown', (event) => {
+  if (studioMode) return;
   if (event.code === 'KeyE' && event.repeat) return;
   if (event.code === 'KeyV' && event.repeat) return;
   if (event.code === 'KeyM' && event.repeat) return;
@@ -1512,11 +1515,23 @@ function endLook(event) { if (event.pointerId === lookPointerId) lookPointerId =
 renderer.domElement.addEventListener('pointerup', endLook);
 renderer.domElement.addEventListener('pointercancel', endLook);
 
+const studio = studioMode
+  ? mountStudio({
+    scene, camera, entryDoor, curtains: classroomCurtains, floorHeightAt,
+    rear: CLASSROOM_REAR_Z, platform: TEACHING_PLATFORM_HEIGHT,
+  })
+  : null;
+
 function animate(now) {
   requestAnimationFrame(animate);
   if (now - lastFrame < 33) return; // Cap rendering to about 30 fps for older PCs.
   lastFrame = now;
   const dt = Math.min(clock.getDelta(), 0.05);
+  if (studio) {
+    studio.update(dt);
+    renderer.render(scene, camera);
+    return;
+  }
   classroomStudents.update(dt, clock.elapsedTime);
   classroomCurtains.update(dt);
   remotePlayers.step(dt, clock.elapsedTime);
