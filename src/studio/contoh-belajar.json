@@ -1,0 +1,31 @@
+{
+  "versi": 1,
+  "judul": "Rani Meminjam Pensil",
+  "durasi": 17,
+  "titik": {"buku-rani": [-1.03, 0.95, -1.94]},
+  "pemeran": {
+    "Dito": {"di": "kursi-3", "pose": "duduk"},
+    "Rani": {"di": "kursi-2", "pose": "duduk", "tampilan": {"topColor": "#bc5263"}}
+  },
+  "properti": {
+    "buku": {"jenis": "buku", "di": "buku-rani"},
+    "pensil": {"jenis": "pensil", "di": "meja-3"}
+  },
+  "abaAba": [
+    {"detik": 0, "aksi": "kamera", "shot": "dua", "ke": ["Rani", "Dito"]},
+    {"detik": 0.5, "aksi": "buka-buku", "benda": "buku", "durasi": 0.8},
+    {"detik": 1.5, "aksi": "tengok", "siapa": "Rani", "ke": "Dito"},
+    {"detik": 1.5, "aksi": "dialog", "siapa": "Rani", "teks": "Dit, pinjam pensilnya, ya?", "durasi": 2},
+    {"detik": 3.5, "aksi": "pegang", "siapa": "Dito", "benda": "pensil", "durasi": 0.4},
+    {"detik": 4, "aksi": "serahkan", "siapa": "Dito", "ke": "Rani", "benda": "pensil", "durasi": 1},
+    {"detik": 5.5, "aksi": "tengok", "siapa": "Rani", "ke": null},
+    {"detik": 5.5, "aksi": "kamera", "shot": "bebas", "posisi": [-0.34, 1.65, -1.48], "ke": "buku-rani", "fov": 46, "durasi": 0.5},
+    {"detik": 6.5, "aksi": "tulis", "siapa": "Rani", "benda": "buku", "teks": "Senin | Tugas IPA", "durasi": 3},
+    {"detik": 10, "aksi": "gestur", "siapa": "Rani", "jenis": "baca", "durasi": 1},
+    {"detik": 11, "aksi": "tutup-buku", "benda": "buku", "durasi": 0.7},
+    {"detik": 12, "aksi": "serahkan", "siapa": "Rani", "ke": "Dito", "benda": "pensil", "durasi": 0.8},
+    {"detik": 13, "aksi": "kamera", "shot": "dua", "ke": ["Rani", "Dito"]},
+    {"detik": 13, "aksi": "ekspresi", "siapa": "Rani", "jenis": "senang"},
+    {"detik": 13.3, "aksi": "dialog", "siapa": "Rani", "teks": "Makasih. Sekarang giliran kamu menulis.", "durasi": 2.5}
+  ]
+}

@@ -1,7 +1,10 @@
 import example from './contoh.json';
-import { readScript } from './naskah.js';
+import classroomExample from './contoh-belajar.json';
+import { EXPRESSIONS, GESTURES, PROPS, SHOTS, readScript } from './naskah.js';
 import { classroomMarks, createPlayback } from './playback.js';
 import './studio.css';
+
+const STORAGE_KEY = 'iklass.studio.script.v1';
 
 export function mountStudio(environment) {
   const marks = classroomMarks(environment.rear, environment.platform);
@@ -16,9 +19,12 @@ export function mountStudio(environment) {
         <button type="button" data-control="apply">Terapkan</button>
         <label class="studio-file">Buka JSON<input type="file" accept=".json,application/json"></label>
         <button type="button" data-control="download">Unduh JSON</button>
-        <button type="button" data-control="example">Muat contoh</button>
+        <button type="button" data-control="example">Contoh ujian</button>
+        <button type="button" data-control="classroomExample">Contoh pinjam pensil</button>
       </div>
-      <details><summary>Lokasi bawaan</summary><p></p></details>
+      <details><summary>Pustaka naskah</summary><dl class="studio-library"></dl></details>
+      <label for="studio-cues">Lompat ke aba-aba</label>
+      <select id="studio-cues"><option value="">Pilih aba-aba</option></select>
       <p class="studio-status" role="status"></p>
     </div>
     <div class="studio-transport">
@@ -26,9 +32,11 @@ export function mountStudio(environment) {
       <button type="button" data-control="rewind">Awal</button>
       <input type="range" min="0" step="0.01" aria-label="Posisi adegan">
       <output></output>
+      <button type="button" data-control="editor" aria-expanded="true">Sembunyikan editor</button>
       <button type="button" data-control="record">Mode rekam</button>
     </div>
     <p class="studio-subtitle" hidden></p>
+    <button class="studio-stop" type="button" data-control="stop" hidden>Kembali ke editor</button>
   `;
   document.querySelector('#game').append(ui);
   document.body.classList.add('studio-mode');
@@ -37,7 +45,19 @@ export function mountStudio(environment) {
   const slider = ui.querySelector('input[type=range]');
   const play = ui.querySelector('[data-control=play]');
   const subtitle = ui.querySelector('.studio-subtitle');
-  ui.querySelector('details p').textContent = Object.keys(marks).join(', ');
+  const stop = ui.querySelector('.studio-stop');
+  const cues = ui.querySelector('#studio-cues');
+  const library = ui.querySelector('.studio-library');
+  for (const [label, values] of [
+    ['Ekspresi', EXPRESSIONS], ['Gestur', GESTURES], ['Properti', Object.keys(PROPS)],
+    ['Kamera', SHOTS], ['Lokasi', Object.keys(marks)],
+  ]) {
+    const term = document.createElement('dt');
+    const detail = document.createElement('dd');
+    term.textContent = label;
+    detail.textContent = values.join(', ');
+    library.append(term, detail);
+  }
   let script;
   let playback;
   let playing = false;
@@ -60,7 +80,18 @@ export function mountStudio(environment) {
       script = next;
       editor.value = source;
       status.textContent = script.judul;
+      cues.replaceChildren(new Option('Pilih aba-aba', ''));
+      const ordered = [...script.abaAba].sort((a, b) => a.detik - b.detik);
+      for (const cue of ordered) {
+        const subject = cue.siapa ?? cue.shot ?? cue.benda ?? '';
+        cues.add(new Option(`${cue.detik} dtk · ${cue.aksi} ${subject}`.trim(), cue.detik));
+      }
       slider.max = script.durasi;
+      try {
+        localStorage.setItem(STORAGE_KEY, source);
+      } catch {
+        status.textContent += ' · Penyimpanan browser tidak tersedia';
+      }
       playing = false;
       time = 0;
       refresh();
@@ -78,6 +109,7 @@ export function mountStudio(environment) {
   const actions = {
     apply: () => load(editor.value),
     example: () => load(JSON.stringify(example, null, 2)),
+    classroomExample: () => load(JSON.stringify(classroomExample, null, 2)),
     download() {
       try {
         readScript(editor.value, marks);
@@ -100,8 +132,16 @@ export function mountStudio(environment) {
       playing = false;
       rewind();
     },
+    editor() {
+      const hidden = ui.classList.toggle('studio-editor-hidden');
+      const button = ui.querySelector('[data-control=editor]');
+      button.setAttribute('aria-expanded', String(!hidden));
+      button.textContent = hidden ? 'Tampilkan editor' : 'Sembunyikan editor';
+    },
+    stop: () => endRecording(),
     record() {
       rewind();
+      stop.hidden = true;
       record = true;
       playing = true;
       countdown = 3;
@@ -112,6 +152,7 @@ export function mountStudio(environment) {
   };
   function endRecording() {
     record = false;
+    stop.hidden = true;
     playing = false;
     ui.classList.remove('studio-recording');
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
@@ -132,11 +173,15 @@ export function mountStudio(environment) {
     }
     event.target.value = '';
   });
-  slider.addEventListener('input', () => {
+  function seek(value) {
     playing = false;
-    time = Number(slider.value);
+    time = Number(value);
     playback.seek(time);
     refresh();
+  }
+  slider.addEventListener('input', () => seek(slider.value));
+  cues.addEventListener('change', () => {
+    if (cues.value !== '') seek(cues.value);
   });
   addEventListener('keydown', event => {
     if (record && event.key === 'Escape') endRecording();
@@ -145,7 +190,13 @@ export function mountStudio(environment) {
     if (record && !document.fullscreenElement) endRecording();
   });
 
-  actions.example();
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) load(saved);
+  } catch {
+    // The editor also works with browser storage disabled.
+  }
+  if (!playback) actions.example();
   return {
     update(dt) {
       if (!playing) return;
@@ -159,7 +210,7 @@ export function mountStudio(environment) {
       playback.seek(time);
       if (time >= script.durasi) {
         playing = false;
-        if (record) endRecording();
+        if (record) stop.hidden = false;
       }
       refresh();
     },

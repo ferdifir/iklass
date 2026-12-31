@@ -61,3 +61,10 @@ body.studio-mode > :not(#game, script) { display: none !important; }
 }
 .studio-recording .studio-panel, .studio-recording .studio-transport { display: none; }
 .studio-recording .studio-subtitle { bottom: 4vh; }
+
+.studio-editor-hidden .studio-panel { display: none; }
+.studio-panel select { width: 100%; background: #0c1614; color: #f8f3e8; border: 1px solid #ffffff44; padding: 4px; }
+.studio-library { overflow-wrap: anywhere; }
+.studio-library dt { font-weight: 700; }
+.studio-library dd { margin: 0 0 6px; }
+#studio .studio-stop { position: fixed; z-index: 12; top: 12px; right: 12px; }

@@ -1,0 +1,895 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Naskah Studio iKlass v1",
+  "description": "Referensi nama pemeran, titik, jenis properti dan batas waktu diperiksa kembali oleh Studio.",
+  "$defs": {
+    "nama": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "vektor": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "tujuan": {
+      "type": "object",
+      "properties": {
+        "lewat": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nama"
+          },
+          "minItems": 1
+        },
+        "di": {
+          "$ref": "#/$defs/nama"
+        },
+        "durasi": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "lewat",
+        "di",
+        "durasi"
+      ],
+      "additionalProperties": false
+    },
+    "abaAba": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "jalan"
+            },
+            "siapa": {
+              "$ref": "#/$defs/nama"
+            },
+            "lewat": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/nama"
+              },
+              "minItems": 1
+            },
+            "durasi": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "siapa",
+            "lewat",
+            "durasi"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "lari"
+            },
+            "siapa": {
+              "$ref": "#/$defs/nama"
+            },
+            "lewat": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/nama"
+              },
+              "minItems": 1
+            },
+            "durasi": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "siapa",
+            "lewat",
+            "durasi"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "pose"
+            },
+            "siapa": {
+              "$ref": "#/$defs/nama"
+            },
+            "jenis": {
+              "enum": [
+                "berdiri",
+                "duduk"
+              ]
+            },
+            "di": {
+              "$ref": "#/$defs/nama"
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "siapa",
+            "jenis"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "ekspresi"
+            },
+            "siapa": {
+              "$ref": "#/$defs/nama"
+            },
+            "jenis": {
+              "enum": [
+                "netral",
+                "senang",
+                "kaget",
+                "sedih",
+                "marah",
+                "kedip",
+                "bicara"
+              ]
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "siapa",
+            "jenis"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "gestur"
+            },
+            "siapa": {
+              "$ref": "#/$defs/nama"
+            },
+            "jenis": {
+              "enum": [
+                "lambaikan",
+                "angkat-tangan",
+                "tunjuk",
+                "raih",
+                "angguk",
+                "geleng",
+                "lompat",
+                "tepuk-tangan",
+                "baca",
+                "minum"
+              ]
+            },
+            "durasi": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "siapa",
+            "jenis",
+            "durasi"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "hadap"
+            },
+            "siapa": {
+              "$ref": "#/$defs/nama"
+            },
+            "ke": {
+              "$ref": "#/$defs/nama"
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "siapa",
+            "ke"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "tengok"
+            },
+            "siapa": {
+              "$ref": "#/$defs/nama"
+            },
+            "ke": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/nama"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "siapa",
+            "ke"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "pegang"
+            },
+            "siapa": {
+              "$ref": "#/$defs/nama"
+            },
+            "benda": {
+              "$ref": "#/$defs/nama"
+            },
+            "tangan": {
+              "enum": [
+                "kiri",
+                "kanan"
+              ]
+            },
+            "durasi": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "siapa",
+            "benda"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "serahkan"
+            },
+            "siapa": {
+              "$ref": "#/$defs/nama"
+            },
+            "benda": {
+              "$ref": "#/$defs/nama"
+            },
+            "tangan": {
+              "enum": [
+                "kiri",
+                "kanan"
+              ]
+            },
+            "ke": {
+              "$ref": "#/$defs/nama"
+            },
+            "durasi": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "siapa",
+            "benda",
+            "ke",
+            "durasi"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "buka-buku"
+            },
+            "benda": {
+              "$ref": "#/$defs/nama"
+            },
+            "durasi": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "benda",
+            "durasi"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "tutup-buku"
+            },
+            "benda": {
+              "$ref": "#/$defs/nama"
+            },
+            "durasi": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "benda",
+            "durasi"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "tulis"
+            },
+            "siapa": {
+              "$ref": "#/$defs/nama"
+            },
+            "benda": {
+              "$ref": "#/$defs/nama"
+            },
+            "teks": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S",
+              "maxLength": 60
+            },
+            "durasi": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "siapa",
+            "benda",
+            "teks",
+            "durasi"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "bagikan"
+            },
+            "siapa": {
+              "$ref": "#/$defs/nama"
+            },
+            "benda": {
+              "$ref": "#/$defs/nama"
+            },
+            "tujuan": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/tujuan"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "siapa",
+            "benda",
+            "tujuan"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "letak"
+            },
+            "benda": {
+              "$ref": "#/$defs/nama"
+            },
+            "di": {
+              "$ref": "#/$defs/nama"
+            },
+            "durasi": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "benda",
+            "di"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "tampil"
+            },
+            "benda": {
+              "$ref": "#/$defs/nama"
+            },
+            "aktif": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "benda",
+            "aktif"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "pintu"
+            },
+            "buka": {
+              "type": "boolean"
+            },
+            "durasi": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "buka"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "gorden"
+            },
+            "buka": {
+              "type": "boolean"
+            },
+            "nomor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "buka",
+            "nomor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "kamera"
+            },
+            "shot": {
+              "enum": [
+                "wide"
+              ]
+            },
+            "fov": {
+              "type": "number",
+              "minimum": 15,
+              "maximum": 110
+            },
+            "offset": {
+              "$ref": "#/$defs/vektor"
+            },
+            "durasi": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "shot"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "kamera"
+            },
+            "shot": {
+              "enum": [
+                "medium",
+                "close-up",
+                "ikuti"
+              ]
+            },
+            "fov": {
+              "type": "number",
+              "minimum": 15,
+              "maximum": 110
+            },
+            "offset": {
+              "$ref": "#/$defs/vektor"
+            },
+            "ke": {
+              "$ref": "#/$defs/nama"
+            },
+            "durasi": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "shot",
+            "ke"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "kamera"
+            },
+            "shot": {
+              "enum": [
+                "dua"
+              ]
+            },
+            "fov": {
+              "type": "number",
+              "minimum": 15,
+              "maximum": 110
+            },
+            "offset": {
+              "$ref": "#/$defs/vektor"
+            },
+            "ke": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/nama"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "uniqueItems": true
+            },
+            "durasi": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "shot",
+            "ke"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "kamera"
+            },
+            "shot": {
+              "enum": [
+                "bebas"
+              ]
+            },
+            "fov": {
+              "type": "number",
+              "minimum": 15,
+              "maximum": 110
+            },
+            "offset": {
+              "$ref": "#/$defs/vektor"
+            },
+            "ke": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/nama"
+                },
+                {
+                  "$ref": "#/$defs/vektor"
+                }
+              ]
+            },
+            "posisi": {
+              "$ref": "#/$defs/vektor"
+            },
+            "durasi": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "shot",
+            "ke",
+            "posisi"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "detik": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aksi": {
+              "const": "dialog"
+            },
+            "siapa": {
+              "$ref": "#/$defs/nama"
+            },
+            "teks": {
+              "$ref": "#/$defs/nama"
+            },
+            "durasi": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "detik",
+            "aksi",
+            "siapa",
+            "teks",
+            "durasi"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "pemeran": {
+      "type": "object",
+      "properties": {
+        "di": {
+          "$ref": "#/$defs/nama"
+        },
+        "pose": {
+          "enum": [
+            "berdiri",
+            "duduk"
+          ]
+        },
+        "tampilan": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "di"
+      ],
+      "additionalProperties": false
+    },
+    "properti": {
+      "type": "object",
+      "properties": {
+        "di": {
+          "$ref": "#/$defs/nama"
+        },
+        "jenis": {
+          "enum": [
+            "tumpukan-soal",
+            "lembar-soal",
+            "buku",
+            "pensil",
+            "penghapus",
+            "penggaris",
+            "spidol",
+            "penghapus-papan",
+            "tas",
+            "botol",
+            "laptop"
+          ]
+        },
+        "warna": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "skala": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "di",
+        "jenis"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "versi": {
+      "const": 1
+    },
+    "judul": {
+      "$ref": "#/$defs/nama"
+    },
+    "durasi": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "pemeran": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/nama"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/pemeran"
+      }
+    },
+    "properti": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/nama"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/properti"
+      }
+    },
+    "titik": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/nama"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/vektor"
+      }
+    },
+    "abaAba": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/abaAba"
+      }
+    }
+  },
+  "required": [
+    "versi",
+    "judul",
+    "durasi",
+    "pemeran",
+    "properti",
+    "abaAba"
+  ],
+  "additionalProperties": false
+}
