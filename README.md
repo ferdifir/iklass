@@ -15,7 +15,7 @@ Buka alamat lokal. Buat kelas sebagai guru di satu browser, lalu masukkan kode k
 
 ## Studio konten
 
-Pilih **Buka Studio** di lobi untuk memutar, mengedit, dan merekam adegan kelas dari naskah JSON. Lihat [format naskah dan daftar aksi](src/studio/README.md).
+Pilih **Buka Studio** di lobi untuk memutar, mengedit, dan merekam adegan kelas dari naskah JSON. Pilih **Cerita Rendra** untuk contoh produksi horor lengkap dengan 21 pemeran, objek dinamis, audio, dan efek kamera. Lihat [format naskah v1/v2 dan daftar aksi](src/studio/README.md).
 
 ## Aplikasi mobile dan offline
 

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildCharacterAvatarRig } from '../characters/vendor/character_system.js';
 import { CLASSROOM_AVATAR_SCALE, SEATED_AVATAR_ROOT_Y, studentSeats } from '../classroom/furniture_collision.js';
 import { POSES, PROPS } from './naskah.js';
+import { makeProductionProp, capturePortrait, rad } from './production-props.js';
 
 const vec = array => new THREE.Vector3(...array);
 const fraction = (time, start, duration) => duration ? THREE.MathUtils.clamp((time - start) / duration, 0, 1) : 1;
@@ -31,7 +32,9 @@ export function classroomMarks(rear, platform) {
   return marks;
 }
 
-function buildProp({ jenis: kind, warna, skala }) {
+function buildProp(setup, version=2) {
+  const {jenis: kind, warna, skala}=setup;
+  const produced=version===1&&kind==='buku'?null:makeProductionProp(setup); if(produced)return produced;
   const [width, height, depth, color] = PROPS[kind];
   const group = new THREE.Group();
   const box = (dimensions, position, color, parent = group) => {
@@ -76,7 +79,7 @@ function createWritingSurface(prop, kind) {
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = height + 0.006;
   prop.add(mesh);
-  return {
+  return {canvas,ctx:context,texture,clear(){context.clearRect(0,0,canvas.width,canvas.height);},update(){texture.needsUpdate=true;},
     draw(text) {
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.fillStyle = '#152f65';
@@ -90,25 +93,27 @@ function createWritingSurface(prop, kind) {
   };
 }
 
-export function createPlayback({ script, scene, camera, entryDoor, curtains, floorHeightAt, rear, subtitle }) {
+export function createPlayback({ script, scene, camera, renderer, productionScene, entryDoor, curtains, floorHeightAt, rear, subtitle }) {
   const actors = new Map();
   const props = new Map();
   const copies = new Map();
   const group = new THREE.Group();
-  scene.add(group);
+  group.name='studio-playback';scene.add(group);
   for (const [name, setup] of Object.entries(script.pemeran)) {
     const rig = buildCharacterAvatarRig({ topColor: '#5079aa', ...setup.tampilan, name }, { scale });
+    rig.root.name='studio-actor:'+name;
     actors.set(name, { rig, setup });
     group.add(rig.root);
   }
   for (const [name, setup] of Object.entries(script.properti)) {
-    const prop = buildProp(setup);
+    const prop = buildProp(setup,script.versi);
+    prop.name='studio-prop:'+name;
     props.set(name, { prop, setup });
     group.add(prop);
   }
 
   const point = name => vec(script.points[name]);
-  const target = name => actors.get(name)?.rig.root.position || point(name);
+  const target = name => actors.get(name)?.rig.root.position || props.get(name)?.prop.getWorldPosition(new THREE.Vector3()) || point(name);
   let cursor;
   let shot;
   let transitionFrom;
@@ -116,9 +121,22 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
   let door;
   let dialogue;
   let time;
+  let boardCue, boardText, lightState, clockState, effects;
+  const wind = new Map(), photoCache = new Map(), textureCache = new Map();
+  let disposed=false;
+  const rotation=values=>new THREE.Euler(...(values??[0,0,0]).map(rad));
+  function surfaceImage(item,image){const surface=item.prop.userData.surface||item.surface; if(!surface?.ctx)return;surface.clear();surface.ctx.drawImage(image,0,0,surface.canvas.width,surface.canvas.height);surface.update();}
+  function boardRender(text, color, size){if(boardText!==text){productionScene.writeBoard(text,color,size);boardText=text;}}
+
 
   function reset() {
     cursor = 0;
+    renderedFrame=null;
+    productionScene.reset();
+    boardCue=null;boardText='';lightState={from:1,to:1,detik:0,durasi:0};clockState={jam:7,menit:15,detik:0,berjalan:false};effects={getar:0,blur:0};wind.clear();
+    // Detach every held object before rebuilding appearances; the rig disposes meshes on rebuild.
+    for(const item of props.values())group.attach(item.prop);
+
     time = 0;
     shot = defaultShot;
     transitionFrom = null;
@@ -135,6 +153,8 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
       actor.gesture = null;
       actor.expression = 'netral';
       actor.look = null;
+      rig.setAppearance({ topColor: '#5079aa', ...setup.tampilan, name: rig.getAppearance().name });
+      rig.resetMotion?.();
       rig.setExpression(null);
     }
     for (const item of copies.values()) {
@@ -143,10 +163,15 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
     }
     for (const item of props.values()) {
       group.add(item.prop);
-      item.prop.rotation.set(0, 0, 0);
+      item.prop.rotation.copy(rotation(item.setup.rotasi));
       item.prop.position.copy(point(item.setup.di));
-      item.prop.visible = true;
+      item.prop.visible = item.setup.aktif ?? true;
       item.motion = null;
+      item.move=null; item.fold=null; item.page=null; item.register=null; item.regMark=null; item.imageCue=null;
+      item.prop.userData.fold?.(item.setup.terlipat?1:0); item.foldValue=item.setup.terlipat?1:0;
+      item.prop.userData.count?.(item.setup.jumlah??21);
+      const surface=item.prop.userData.surface;if(surface){surface.clear();surface.update();}
+      if(item.prop.userData.page)item.prop.userData.page.visible=false;
       item.book = null;
       item.writing = null;
       item.visibleText = '';
@@ -189,7 +214,7 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
         item.book = { ...cue, from: item.prop.userData.cover.rotation.z, to: cue.aksi === 'buka-buku' ? Math.PI : 0 };
         break;
       case 'tulis':
-        item.surface ??= createWritingSurface(item.prop, item.setup.jenis);
+        if(!item.prop.userData.write)item.surface ??= createWritingSurface(item.prop, item.setup.jenis);
         item.writing = cue;
         actor.gesture = { ...cue, jenis: 'tulis' };
         break;
@@ -197,6 +222,7 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
       case 'pegang':
       case 'letak': {
         const from = item.prop.getWorldPosition(new THREE.Vector3());
+        item.move=null;
         group.attach(item.prop);
         const receiver = cue.aksi === 'serahkan' ? actors.get(cue.ke) : actor;
         const hand = cue.tangan === 'kiri' ? receiver?.rig.leftArm : receiver?.rig.rightArm;
@@ -210,7 +236,7 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
       case 'salin-ke-meja': {
         if (!copies.has(cue)) {
           const setup = item.setup.jenis === 'tumpukan-soal' ? { ...item.setup, jenis: 'lembar-soal' } : item.setup;
-          const copy = buildProp(setup);
+          const copy = buildProp(setup,script.versi);
           group.add(copy);
           copies.set(cue, { prop: copy });
         }
@@ -223,7 +249,39 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
       case 'pintu': door = { ...cue, from: entryDoor.rotation.y, to: cue.buka ? -1.28 : 0.12 }; break;
       case 'gorden': curtains.setOpen(cue.nomor - 1, cue.buka); break;
       case 'kamera': transitionFrom = renderedFrame; shot = cue; break;
-      case 'dialog': dialogue = cue; break;
+      case 'dialog': case 'narasi': dialogue = cue; break;
+      case 'spawn': group.attach(item.prop); item.motion=null;item.move=null;item.prop.position.copy(point(cue.di??item.setup.di));item.prop.visible=true;break;
+      case 'despawn': group.attach(item.prop);item.motion=null;item.move=null;item.prop.visible=false;break;
+      case 'gerak-benda': {
+        group.attach(item.prop);item.motion=null;
+        const from=item.prop.position.clone();const to=cue.di?point(cue.di):from.clone();if(cue.offset)to.add(vec(cue.offset));
+        item.move={...cue,from,to,rotFrom:item.prop.quaternion.clone(),rotTo:cue.rotasi?new THREE.Quaternion().setFromEuler(rotation(cue.rotasi)):item.prop.quaternion.clone()};break;
+      }
+      case 'jumlah-benda': item.prop.userData.count(cue.jumlah);break;
+      case 'lipat-kursi':item.fold={...cue,from:item.foldValue,to:cue.terlipat?1:0};break;
+      case 'isi-absen': item.register={names:cue.nama,attendance:new Set(cue.hadir??[]),heading:cue.judul};item.prop.userData.register(item.register.names,item.register.attendance,item.register.heading);break;
+      case 'centang-absen':item.regMark=cue;actor.gesture={...cue,jenis:'tulis'};break;
+      case 'balik-halaman':item.page=cue;break;
+      case 'foto':{if(!photoCache.has(cue))photoCache.set(cue,capturePortrait(renderer,actor.rig.getAppearance(),cue.teks));item.imageCue=cue;surfaceImage(item,photoCache.get(cue));break;}
+      case 'tekstur':{
+        item.imageCue=cue;
+        if(!item.prop.userData.surface&&!item.surface)item.surface=createWritingSurface(item.prop,item.setup.jenis);
+        if(textureCache.has(cue))surfaceImage(item,textureCache.get(cue));else{const image=new Image();image.onload=()=>{if(disposed)return;textureCache.set(cue,image);if(item.imageCue===cue)surfaceImage(item,image);};image.src=cue.src;}
+        break;
+      }
+      case 'tulis-papan':boardCue=cue;boardText=null;if(actor)actor.gesture={...cue,jenis:'tulis-papan'};break;
+      case 'hapus-papan':boardCue=null;boardRender('');if(actor&&cue.durasi)actor.gesture={...cue,jenis:'raih'};break;
+      case 'goyang':wind.set(cue.nomor,cue);break;
+      case 'cahaya': {const previous=lightState.current??lightState.to;lightState={...cue,from:previous,to:cue.intensitas,current:previous,fromExposure:lightState.currentExposure??1.15,fromColor:lightState.currentColor??new THREE.Color('#ffffff')};break;}
+      case 'waktu':clockState=cue;break;
+      case 'ubah-tampilan':{
+        // Preserve attached hand props and restore their local pose after rig rebuild.
+        const attachments=[...props.values()].filter(i=>i.prop.parent===actor.rig.leftArm||i.prop.parent===actor.rig.rightArm).map(i=>({i,hand:i.prop.parent,p:i.prop.position.clone(),q:i.prop.quaternion.clone()}));for(const a of attachments)group.attach(a.i.prop);
+        actor.rig.setAppearance({...actor.rig.getAppearance(),...cue.tampilan});for(const a of attachments){a.hand.add(a.i.prop);a.i.prop.position.copy(a.p);a.i.prop.quaternion.copy(a.q);}break;
+      }
+      case 'kamera-efek':effects={...effects,...cue};break;
+      case 'audio':break; // Audio is synchronized separately by Studio transport.
+
     }
   }
 
@@ -293,6 +351,8 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
         const angle = facing(rig.root.position, target(actor.look)) - actor.yaw;
         rig.headPivot.rotation.y = THREE.MathUtils.clamp(Math.atan2(Math.sin(angle), Math.cos(angle)), -1, 1);
       } else rig.headPivot.rotation.y = 0;
+      rig.headPivot.rotation.z=actor.expression==='bingung'?.09:actor.expression==='curiga'?-.06:0;
+      if (actor.expression==='takut')rig.headPivot.rotation.y+=Math.sin(at*19)*.025;
       if (kind === 'angguk') rig.headPivot.rotation.x += Math.sin(go * Math.PI * 4) * 0.28 * arc;
       if (kind === 'geleng') rig.headPivot.rotation.y += Math.sin(go * Math.PI * 4) * 0.52 * arc;
       if (rig.leftArm.children.some(child => child.userData.studioProp)) rig.leftArm.rotation.x = -0.76;
@@ -304,6 +364,7 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
         rig.rightArm.rotation.x = -1.08;
         rig.rightArm.rotation.z = Math.sin(at * 22) * 0.13;
       }
+      if(kind==='tulis-papan'){rig.rightArm.rotation.x=-1.85+Math.sin(at*9)*.14;rig.rightArm.rotation.z=-.15+Math.sin(at*3)*.25;rig.headPivot.rotation.x=-.18;}
       if (kind === 'baca') rig.headPivot.rotation.x = 0.38 * arc;
       if (kind === 'minum') {
         rig.rightArm.rotation.x = -1.7 * arc;
@@ -331,14 +392,21 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
           motion.hand.add(prop);
           prop.position.copy(grip);
           prop.rotation.set(0, 0, 0);
+          if(prop.userData.cover)prop.rotation.x=-.28;
+          if(prop.userData.fold)prop.rotation.z=Math.PI*.12;
         }
       } else {
         const destination = motion.hand ? motion.hand.localToWorld(grip) : point(motion.di);
         prop.position.lerpVectors(motion.from, destination, progress);
         prop.rotation.set(0, 0, 0);
+        if (!motion.hand && progress>=1) {const entry=[...props.values()].find(i=>i.prop===prop);if(entry){prop.rotation.copy(rotation(entry.setup.rotasi));entry.motion=null;}}
       }
     }
     for (const item of props.values()) {
+      if(item.move){const m=item.move,p=fraction(at,m.detik,m.durasi);item.prop.position.lerpVectors(m.from,m.to,p);item.prop.quaternion.slerpQuaternions(m.rotFrom,m.rotTo,p);if(p>=1)item.move=null;}
+      if(item.fold){const m=item.fold,p=fraction(at,m.detik,m.durasi);item.foldValue=THREE.MathUtils.lerp(m.from,m.to,p);item.prop.userData.fold(item.foldValue);if(p>=1)item.fold=null;}
+      if(item.page){const c=item.page,p=fraction(at,c.detik,c.durasi),cycle=c.interval??c.durasi;const phase=THREE.MathUtils.clamp(((at-c.detik)%cycle)/(cycle*.82),0,1);const page=item.prop.userData.page;page.visible=p<1;page.rotation.z=Math.PI*phase;}
+      if(item.regMark&&item.register&&at>=item.regMark.detik+item.regMark.durasi*.65){const c=item.regMark;c.hadir?item.register.attendance.add(c.nama):item.register.attendance.delete(c.nama);item.prop.userData.register(item.register.names,item.register.attendance,item.register.heading);item.regMark=null;}
       if (item.book) {
         const { from, to, detik, durasi } = item.book;
         item.prop.userData.cover.rotation.z = THREE.MathUtils.lerp(from, to, fraction(at, detik, durasi));
@@ -348,7 +416,7 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
         const letters = Array.from(teks);
         const text = letters.slice(0, Math.floor(letters.length * fraction(at, detik, durasi))).join('');
         if (text !== item.visibleText) {
-          item.surface.draw(text);
+          if(item.prop.userData.write)item.prop.userData.write(text);else item.surface.draw(text);
           item.visibleText = text;
         }
       }
@@ -356,7 +424,11 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
     const progress = fraction(at, door.detik, door.durasi);
     entryDoor.rotation.y = THREE.MathUtils.lerp(door.from, door.to, progress);
     curtains.update(dt);
-    subtitle.textContent = speaking ? `${speaking.siapa}: ${speaking.teks}` : '';
+    for(const [index,c] of wind){const p=fraction(at,c.detik,c.durasi);curtains.studioWind(index-1,p>=1?0:c.intensitas*Math.min(1,(1-p)*5,p*8),at,c.warna);}
+    if(boardCue){const c=boardCue;boardRender(Array.from(c.teks).slice(0,Math.ceil(Array.from(c.teks).length*fraction(at,c.detik,c.durasi))).join(''),c.warna,c.ukuran);}
+    const lp=fraction(at,lightState.detik,lightState.durasi);lightState.current=THREE.MathUtils.lerp(lightState.from,lightState.to,lp);lightState.currentExposure=THREE.MathUtils.lerp(lightState.fromExposure??1.15,lightState.exposure??1.15,lp);lightState.currentColor=(lightState.fromColor??new THREE.Color('#ffffff')).clone().lerp(new THREE.Color(lightState.warna??'#ffffff'),lp);productionScene.lighting(lightState.current,lightState.warna?lightState.currentColor:null,lightState.currentExposure);
+    const total=clockState.jam*3600+clockState.menit*60+(clockState.berjalan?Math.max(0,at-clockState.detik):0);productionScene.setTime(Math.floor(total/3600)%24,Math.floor(total/60)%60,total%60);
+    subtitle.textContent = speaking ? (speaking.aksi==='narasi'?speaking.teks:`${speaking.siapa}: ${speaking.teks}`) : '';
     subtitle.hidden = !speaking;
     const frame = cameraFrame(shot);
     if (shot.offset) frame.position.add(vec(shot.offset));
@@ -370,6 +442,8 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
     }
     renderedFrame = frame;
     camera.position.copy(frame.position);
+    if(effects.getar){const p=effects.durasi?Math.max(0,1-fraction(at,effects.detik,effects.durasi)):1;camera.position.add(vec([Math.sin(at*52)*effects.getar*p,Math.sin(at*39+1)*effects.getar*p*.65,Math.cos(at*43)*effects.getar*p*.25]));}
+    if(effects.blur){const focus=effects.fokus;let distance=typeof focus==='number'?focus:focus?camera.position.distanceTo(Array.isArray(focus)?vec(focus):actors.get(focus)?.rig.headPivot.getWorldPosition(new THREE.Vector3())??target(focus)):camera.position.distanceTo(frame.look);productionScene.setFocus({distance,blur:effects.blur});}else productionScene.setFocus(null);
     camera.lookAt(frame.look);
     camera.fov = frame.fov;
     camera.updateProjectionMatrix();
@@ -398,6 +472,8 @@ export function createPlayback({ script, scene, camera, entryDoor, curtains, flo
     seek,
     rewind() { reset(); seek(0); },
     dispose() {
+      disposed=true;
+      for (const {prop} of props.values()) group.attach(prop);
       for (const { rig } of actors.values()) rig.dispose();
       for (const { prop } of [...props.values(), ...copies.values()]) prop.traverse(object => {
         if (object.isMesh) {

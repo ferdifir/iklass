@@ -1,0 +1,2851 @@
+{
+  "versi": 2,
+  "judul": "Rendra — Siswa ke-21",
+  "durasi": 153,
+  "titik": {
+    "cart-start": [
+      0,
+      0,
+      8.72
+    ],
+    "cart-front": [
+      0,
+      0,
+      -2.95
+    ],
+    "cart-park": [
+      -2.7,
+      0.42,
+      -4.95
+    ],
+    "kursi-kosong": [
+      0,
+      0,
+      -3.0
+    ],
+    "kursi-ambil": [
+      0,
+      0,
+      -2.92
+    ],
+    "guru-dekat-kursi": [
+      0.78,
+      0,
+      -2.85
+    ],
+    "register-spine": [
+      4.51,
+      1.42,
+      -4.55
+    ],
+    "register-focus": [
+      4.68,
+      1.46,
+      -4.55
+    ],
+    "pulpen-meja": [
+      4.29,
+      1.42,
+      -4.4
+    ],
+    "foto-posisi": [
+      4.75,
+      1.465,
+      -4.395
+    ],
+    "foto-focus": [
+      4.75,
+      1.467,
+      -4.395
+    ],
+    "papan-dekat": [
+      -0.9,
+      0.42,
+      -5.75
+    ],
+    "sisi-guru": [
+      3.95,
+      0.42,
+      -4.2
+    ],
+    "meja-21": [
+      0,
+      0,
+      8.16
+    ],
+    "buku-21": [
+      0,
+      0.9,
+      8.16
+    ],
+    "jendela-2": [
+      -5.7,
+      2.6,
+      -1
+    ],
+    "bimo-keluar": [
+      0,
+      0,
+      -1.27
+    ],
+    "bimo-depan": [
+      1.65,
+      0,
+      -3.15
+    ],
+    "bimo-intip": [
+      4.15,
+      0.24,
+      -3.8
+    ],
+    "luar-kelas": [
+      0,
+      0,
+      12.1
+    ],
+    "spidol-meja": [
+      4.27,
+      1.42,
+      -4.65
+    ]
+  },
+  "pemeran": {
+    "Pak Bima": {
+      "di": "pintu",
+      "pose": "berdiri",
+      "tampilan": {
+        "topStyle": "suit",
+        "topColor": "#8b7355",
+        "bottomColor": "#393839",
+        "skin": "#d99866",
+        "hairStyle": "parted",
+        "hairColor": "#242024"
+      },
+      "suara": {
+        "pitch": 0.85,
+        "rate": 0.92,
+        "lang": "id-ID"
+      }
+    },
+    "Aulia": {
+      "di": "kursi-1",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "long",
+        "hairColor": "#242024",
+        "skin": "#eab586",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "skirt",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.13,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Dini": {
+      "di": "kursi-2",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "ponytail",
+        "hairColor": "#242024",
+        "skin": "#d99866",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "skirt",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.13,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Bimo": {
+      "di": "kursi-3",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "spiky",
+        "hairColor": "#242024",
+        "skin": "#eab586",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "jeans",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.02,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Farel": {
+      "di": "kursi-4",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "curly",
+        "hairColor": "#242024",
+        "skin": "#c27d4c",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "jeans",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.02,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Nabila": {
+      "di": "kursi-5",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "long",
+        "hairColor": "#242024",
+        "skin": "#eab586",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "skirt",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.13,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Rizky": {
+      "di": "kursi-6",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "parted",
+        "hairColor": "#242024",
+        "skin": "#d99866",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "jeans",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.02,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Salsa": {
+      "di": "kursi-7",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "bob",
+        "hairColor": "#242024",
+        "skin": "#f4cba6",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "skirt",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.13,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Raka": {
+      "di": "kursi-8",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "curly",
+        "hairColor": "#242024",
+        "skin": "#c27d4c",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "jeans",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.02,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Nanda": {
+      "di": "kursi-9",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "long",
+        "hairColor": "#242024",
+        "skin": "#eab586",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "skirt",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.13,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Fahri": {
+      "di": "kursi-10",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "parted",
+        "hairColor": "#242024",
+        "skin": "#d99866",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "jeans",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.02,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Putri": {
+      "di": "kursi-11",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "bob",
+        "hairColor": "#242024",
+        "skin": "#f4cba6",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "skirt",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.13,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Iqbal": {
+      "di": "kursi-12",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "curly",
+        "hairColor": "#242024",
+        "skin": "#c27d4c",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "jeans",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.02,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Maya": {
+      "di": "kursi-13",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "long",
+        "hairColor": "#242024",
+        "skin": "#eab586",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "skirt",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.13,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Rafi": {
+      "di": "kursi-14",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "parted",
+        "hairColor": "#242024",
+        "skin": "#d99866",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "jeans",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.02,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Nisa": {
+      "di": "kursi-15",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "bob",
+        "hairColor": "#242024",
+        "skin": "#f4cba6",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "skirt",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.13,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Bagas": {
+      "di": "kursi-16",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "curly",
+        "hairColor": "#242024",
+        "skin": "#c27d4c",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "jeans",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.02,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Laras": {
+      "di": "kursi-17",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "long",
+        "hairColor": "#242024",
+        "skin": "#eab586",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "skirt",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.13,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Damar": {
+      "di": "kursi-18",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "parted",
+        "hairColor": "#242024",
+        "skin": "#d99866",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "jeans",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.02,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Sinta": {
+      "di": "kursi-19",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "bob",
+        "hairColor": "#242024",
+        "skin": "#f4cba6",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "skirt",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.13,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    },
+    "Ardi": {
+      "di": "kursi-20",
+      "pose": "duduk",
+      "tampilan": {
+        "hairStyle": "curly",
+        "hairColor": "#242024",
+        "skin": "#c27d4c",
+        "topStyle": "tee",
+        "topColor": "#fcfaf5",
+        "bottomStyle": "jeans",
+        "bottomColor": "#8a94a0",
+        "shoeColor": "#262930"
+      },
+      "suara": {
+        "pitch": 1.02,
+        "rate": 1.03,
+        "lang": "id-ID"
+      }
+    }
+  },
+  "properti": {
+    "absen": {
+      "jenis": "buku-absen",
+      "di": "register-spine",
+      "warna": "#224d91"
+    },
+    "pulpen-merah": {
+      "jenis": "pulpen",
+      "di": "pulpen-meja",
+      "warna": "#be2330"
+    },
+    "troli-kursi": {
+      "jenis": "tumpukan-kursi",
+      "di": "cart-start",
+      "jumlah": 21,
+      "warna": "#527d9a"
+    },
+    "kursi-rendra": {
+      "jenis": "kursi-lipat",
+      "di": "kursi-ambil",
+      "warna": "#527d9a",
+      "aktif": false,
+      "terlipat": true,
+      "rotasi": [
+        0,
+        180,
+        0
+      ]
+    },
+    "meja-rendra": {
+      "jenis": "meja",
+      "di": "meja-21"
+    },
+    "buku-misteri": {
+      "jenis": "buku",
+      "di": "buku-21",
+      "warna": "#797a6f"
+    },
+    "foto-bimo": {
+      "jenis": "foto",
+      "di": "foto-posisi",
+      "aktif": false
+    },
+    "spidol-sejarah": {
+      "jenis": "spidol",
+      "di": "spidol-meja",
+      "warna": "#f3e8ce"
+    }
+  },
+  "abaAba": [
+    {
+      "detik": 0,
+      "aksi": "waktu",
+      "jam": 7,
+      "menit": 15,
+      "berjalan": true
+    },
+    {
+      "detik": 0,
+      "aksi": "audio",
+      "src": "/studio/rendra-underscore.mp3",
+      "durasi": 153,
+      "loop": true,
+      "volume": 0.23
+    },
+    {
+      "detik": 0,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        0.32,
+        3.95,
+        -5.5
+      ],
+      "ke": [
+        0,
+        3.98,
+        -6.58
+      ],
+      "fov": 42
+    },
+    {
+      "detik": 0,
+      "aksi": "narasi",
+      "teks": "Pukul tujuh lewat lima belas pagi. Pak Bima masuk ke kelas sebelas IPS dua.",
+      "durasi": 4,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.16,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 0,
+      "aksi": "pegang",
+      "siapa": "Pak Bima",
+      "benda": "absen",
+      "tangan": "kiri"
+    },
+    {
+      "detik": 0,
+      "aksi": "buka-buku",
+      "benda": "buku-misteri",
+      "durasi": 0.4
+    },
+    {
+      "detik": 0,
+      "aksi": "isi-absen",
+      "benda": "absen",
+      "nama": [
+        "Aulia",
+        "Dini",
+        "Bimo",
+        "Farel",
+        "Nabila",
+        "Rizky",
+        "Salsa",
+        "Raka",
+        "Nanda",
+        "Fahri",
+        "Putri",
+        "Iqbal",
+        "Maya",
+        "Rafi",
+        "Nisa",
+        "Bagas",
+        "Laras",
+        "Damar",
+        "Sinta",
+        "Ardi",
+        "Rendra"
+      ],
+      "hadir": [
+        "Aulia",
+        "Dini",
+        "Bimo",
+        "Farel",
+        "Nabila",
+        "Rizky",
+        "Salsa",
+        "Raka",
+        "Nanda",
+        "Fahri",
+        "Putri",
+        "Iqbal",
+        "Maya",
+        "Rafi",
+        "Nisa",
+        "Bagas",
+        "Laras",
+        "Damar",
+        "Sinta",
+        "Ardi"
+      ],
+      "judul": "DAFTAR HADIR"
+    },
+    {
+      "detik": 0.4,
+      "aksi": "balik-halaman",
+      "benda": "buku-misteri",
+      "durasi": 151.8,
+      "interval": 1.3
+    },
+    {
+      "detik": 4,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        1.0,
+        2.05,
+        6.0
+      ],
+      "ke": "Pak Bima",
+      "fov": 65
+    },
+    {
+      "detik": 4,
+      "aksi": "pintu",
+      "buka": true,
+      "durasi": 0.7
+    },
+    {
+      "detik": 4.2,
+      "aksi": "audio",
+      "efek": "pintu",
+      "durasi": 0.7,
+      "volume": 0.35
+    },
+    {
+      "detik": 4.6,
+      "aksi": "jalan",
+      "siapa": "Pak Bima",
+      "lewat": [
+        "lorong-belakang",
+        "guru-dekat-kursi"
+      ],
+      "durasi": 10
+    },
+    {
+      "detik": 4.6,
+      "aksi": "gerak-benda",
+      "benda": "troli-kursi",
+      "di": "cart-front",
+      "durasi": 10
+    },
+    {
+      "detik": 4.9,
+      "aksi": "narasi",
+      "teks": "Seperti biasa, ia membawa buku absen biru. Tapi hari ini ada yang janggal. Ia juga membawa dua puluh satu kursi lipat, padahal murid kami hanya dua puluh.",
+      "durasi": 8,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.16,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 5,
+      "aksi": "audio",
+      "efek": "langkah-kaki",
+      "durasi": 9,
+      "loop": true,
+      "volume": 0.2
+    },
+    {
+      "detik": 6.9,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        0.7,
+        2.4,
+        -1.25
+      ],
+      "ke": "Pak Bima",
+      "fov": 57,
+      "durasi": 0.55
+    },
+    {
+      "detik": 12,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        1.35,
+        1.85,
+        -4.6
+      ],
+      "ke": [
+        0,
+        0.9,
+        -2.95
+      ],
+      "fov": 59,
+      "durasi": 0.8
+    },
+    {
+      "detik": 14.6,
+      "aksi": "hadap",
+      "siapa": "Pak Bima",
+      "ke": "cart-front"
+    },
+    {
+      "detik": 14.8,
+      "aksi": "spawn",
+      "benda": "kursi-rendra"
+    },
+    {
+      "detik": 14.8,
+      "aksi": "jumlah-benda",
+      "benda": "troli-kursi",
+      "jumlah": 20
+    },
+    {
+      "detik": 14.8,
+      "aksi": "gestur",
+      "siapa": "Pak Bima",
+      "jenis": "raih",
+      "durasi": 1.3
+    },
+    {
+      "detik": 15.1,
+      "aksi": "pegang",
+      "siapa": "Pak Bima",
+      "benda": "kursi-rendra",
+      "durasi": 0.6
+    },
+    {
+      "detik": 16.0,
+      "aksi": "gerak-benda",
+      "benda": "troli-kursi",
+      "di": "cart-park",
+      "durasi": 2.6,
+      "rotasi": [
+        0,
+        90,
+        0
+      ]
+    },
+    {
+      "detik": 16,
+      "aksi": "audio",
+      "efek": "kursi-geser",
+      "durasi": 1.2,
+      "volume": 0.23
+    },
+    {
+      "detik": 16.3,
+      "aksi": "letak",
+      "benda": "kursi-rendra",
+      "di": "kursi-kosong",
+      "durasi": 1.4
+    },
+    {
+      "detik": 17.7,
+      "aksi": "lipat-kursi",
+      "benda": "kursi-rendra",
+      "terlipat": false,
+      "durasi": 0.9
+    },
+    {
+      "detik": 17.7,
+      "aksi": "audio",
+      "efek": "kursi-geser",
+      "durasi": 1.2,
+      "volume": 0.22
+    },
+    {
+      "detik": 18.8,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        -0.1,
+        1.28,
+        -1.55
+      ],
+      "ke": [
+        0,
+        0.48,
+        -3
+      ],
+      "fov": 53,
+      "durasi": 0.5
+    },
+    {
+      "detik": 18.8,
+      "aksi": "narasi",
+      "teks": "Tanpa berkata apa-apa, ia meletakkan kursi kedua puluh satu tepat di depan kelas, menghadap kami.",
+      "durasi": 5,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.02,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 23,
+      "aksi": "jalan",
+      "siapa": "Pak Bima",
+      "lewat": [
+        "lorong-depan",
+        "sisi-guru"
+      ],
+      "durasi": 3.7
+    },
+    {
+      "detik": 26.7,
+      "aksi": "hadap",
+      "siapa": "Pak Bima",
+      "ke": "Dini"
+    },
+    {
+      "detik": 26.7,
+      "aksi": "letak",
+      "benda": "absen",
+      "di": "register-spine",
+      "durasi": 0.6
+    },
+    {
+      "detik": 27,
+      "aksi": "kamera",
+      "shot": "medium",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 27.4,
+      "aksi": "buka-buku",
+      "benda": "absen",
+      "durasi": 0.6
+    },
+    {
+      "detik": 28,
+      "aksi": "dialog",
+      "siapa": "Pak Bima",
+      "teks": "Aulia.",
+      "durasi": 1.65,
+      "suara": {
+        "lang": "id-ID"
+      }
+    },
+    {
+      "detik": 29.65,
+      "aksi": "kamera",
+      "shot": "close-up",
+      "ke": "Aulia"
+    },
+    {
+      "detik": 29.7,
+      "aksi": "dialog",
+      "siapa": "Aulia",
+      "teks": "Hadir, Pak.",
+      "durasi": 1.65,
+      "suara": {
+        "lang": "id-ID"
+      }
+    },
+    {
+      "detik": 31.35,
+      "aksi": "kamera",
+      "shot": "medium",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 31.4,
+      "aksi": "dialog",
+      "siapa": "Pak Bima",
+      "teks": "Bimo.",
+      "durasi": 1.5,
+      "suara": {
+        "lang": "id-ID"
+      }
+    },
+    {
+      "detik": 32.9,
+      "aksi": "kamera",
+      "shot": "close-up",
+      "ke": "Bimo"
+    },
+    {
+      "detik": 33,
+      "aksi": "dialog",
+      "siapa": "Bimo",
+      "teks": "Hadir.",
+      "durasi": 1.5,
+      "suara": {
+        "lang": "id-ID"
+      }
+    },
+    {
+      "detik": 34.5,
+      "aksi": "kamera",
+      "shot": "medium",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 34.5,
+      "aksi": "narasi",
+      "teks": "Semua berjalan normal, hingga ia sampai di urutan terakhir.",
+      "durasi": 4.4,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.02,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 38.9,
+      "aksi": "gestur",
+      "siapa": "Pak Bima",
+      "jenis": "baca",
+      "durasi": 2.5
+    },
+    {
+      "detik": 39.9,
+      "aksi": "tengok",
+      "siapa": "Pak Bima",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 40.5,
+      "aksi": "kamera",
+      "shot": "close-up",
+      "ke": "Pak Bima",
+      "durasi": 0.65
+    },
+    {
+      "detik": 41.5,
+      "aksi": "dialog",
+      "siapa": "Pak Bima",
+      "teks": "Rendra?",
+      "durasi": 1.6,
+      "suara": {
+        "lang": "id-ID"
+      }
+    },
+    {
+      "detik": 43.2,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        0,
+        1.15,
+        -4.65
+      ],
+      "ke": [
+        0,
+        0.55,
+        -3
+      ],
+      "fov": 43
+    },
+    {
+      "detik": 43.2,
+      "aksi": "cahaya",
+      "intensitas": 0.89,
+      "warna": "#e5ebf4",
+      "durasi": 2.5
+    },
+    {
+      "detik": 43.3,
+      "aksi": "tengok",
+      "siapa": "Aulia",
+      "ke": "Dini"
+    },
+    {
+      "detik": 43.3,
+      "aksi": "ekspresi",
+      "siapa": "Aulia",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.3,
+      "aksi": "tengok",
+      "siapa": "Nabila",
+      "ke": "Rizky"
+    },
+    {
+      "detik": 43.3,
+      "aksi": "ekspresi",
+      "siapa": "Nabila",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.3,
+      "aksi": "tengok",
+      "siapa": "Nanda",
+      "ke": "Fahri"
+    },
+    {
+      "detik": 43.3,
+      "aksi": "ekspresi",
+      "siapa": "Nanda",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.3,
+      "aksi": "tengok",
+      "siapa": "Maya",
+      "ke": "Rafi"
+    },
+    {
+      "detik": 43.3,
+      "aksi": "ekspresi",
+      "siapa": "Maya",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.3,
+      "aksi": "tengok",
+      "siapa": "Laras",
+      "ke": "Damar"
+    },
+    {
+      "detik": 43.3,
+      "aksi": "ekspresi",
+      "siapa": "Laras",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.44,
+      "aksi": "tengok",
+      "siapa": "Dini",
+      "ke": "Aulia"
+    },
+    {
+      "detik": 43.44,
+      "aksi": "ekspresi",
+      "siapa": "Dini",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.44,
+      "aksi": "tengok",
+      "siapa": "Rizky",
+      "ke": "Nabila"
+    },
+    {
+      "detik": 43.44,
+      "aksi": "ekspresi",
+      "siapa": "Rizky",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.44,
+      "aksi": "tengok",
+      "siapa": "Fahri",
+      "ke": "Nanda"
+    },
+    {
+      "detik": 43.44,
+      "aksi": "ekspresi",
+      "siapa": "Fahri",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.44,
+      "aksi": "tengok",
+      "siapa": "Rafi",
+      "ke": "Maya"
+    },
+    {
+      "detik": 43.44,
+      "aksi": "ekspresi",
+      "siapa": "Rafi",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.44,
+      "aksi": "tengok",
+      "siapa": "Damar",
+      "ke": "Laras"
+    },
+    {
+      "detik": 43.44,
+      "aksi": "ekspresi",
+      "siapa": "Damar",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.58,
+      "aksi": "tengok",
+      "siapa": "Bimo",
+      "ke": "Farel"
+    },
+    {
+      "detik": 43.58,
+      "aksi": "ekspresi",
+      "siapa": "Bimo",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.58,
+      "aksi": "tengok",
+      "siapa": "Salsa",
+      "ke": "Raka"
+    },
+    {
+      "detik": 43.58,
+      "aksi": "ekspresi",
+      "siapa": "Salsa",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.58,
+      "aksi": "tengok",
+      "siapa": "Putri",
+      "ke": "Iqbal"
+    },
+    {
+      "detik": 43.58,
+      "aksi": "ekspresi",
+      "siapa": "Putri",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.58,
+      "aksi": "tengok",
+      "siapa": "Nisa",
+      "ke": "Bagas"
+    },
+    {
+      "detik": 43.58,
+      "aksi": "ekspresi",
+      "siapa": "Nisa",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.58,
+      "aksi": "tengok",
+      "siapa": "Sinta",
+      "ke": "Ardi"
+    },
+    {
+      "detik": 43.58,
+      "aksi": "ekspresi",
+      "siapa": "Sinta",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.72,
+      "aksi": "tengok",
+      "siapa": "Farel",
+      "ke": "Bimo"
+    },
+    {
+      "detik": 43.72,
+      "aksi": "ekspresi",
+      "siapa": "Farel",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.72,
+      "aksi": "tengok",
+      "siapa": "Raka",
+      "ke": "Salsa"
+    },
+    {
+      "detik": 43.72,
+      "aksi": "ekspresi",
+      "siapa": "Raka",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.72,
+      "aksi": "tengok",
+      "siapa": "Iqbal",
+      "ke": "Putri"
+    },
+    {
+      "detik": 43.72,
+      "aksi": "ekspresi",
+      "siapa": "Iqbal",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.72,
+      "aksi": "tengok",
+      "siapa": "Bagas",
+      "ke": "Nisa"
+    },
+    {
+      "detik": 43.72,
+      "aksi": "ekspresi",
+      "siapa": "Bagas",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 43.72,
+      "aksi": "tengok",
+      "siapa": "Ardi",
+      "ke": "Sinta"
+    },
+    {
+      "detik": 43.72,
+      "aksi": "ekspresi",
+      "siapa": "Ardi",
+      "jenis": "bingung"
+    },
+    {
+      "detik": 44.7,
+      "aksi": "kamera",
+      "shot": "close-up",
+      "ke": "Dini"
+    },
+    {
+      "detik": 44.7,
+      "aksi": "tengok",
+      "siapa": "Dini",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 44.7,
+      "aksi": "gestur",
+      "siapa": "Dini",
+      "jenis": "angkat-tangan",
+      "durasi": 4.8
+    },
+    {
+      "detik": 45.2,
+      "aksi": "dialog",
+      "siapa": "Dini",
+      "teks": "Pak, di kelas kita tidak ada yang namanya Rendra.",
+      "durasi": 3.9,
+      "suara": {
+        "lang": "id-ID"
+      }
+    },
+    {
+      "detik": 49.2,
+      "aksi": "kamera",
+      "shot": "medium",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 49.2,
+      "aksi": "gestur",
+      "siapa": "Pak Bima",
+      "jenis": "angguk",
+      "durasi": 1.3
+    },
+    {
+      "detik": 50.5,
+      "aksi": "hadap",
+      "siapa": "Pak Bima",
+      "ke": "register-spine"
+    },
+    {
+      "detik": 50.5,
+      "aksi": "gestur",
+      "siapa": "Pak Bima",
+      "jenis": "raih",
+      "durasi": 0.65
+    },
+    {
+      "detik": 50.8,
+      "aksi": "pegang",
+      "siapa": "Pak Bima",
+      "benda": "pulpen-merah",
+      "durasi": 0.35
+    },
+    {
+      "detik": 51.35,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        4.68,
+        1.84,
+        -4.31
+      ],
+      "ke": [
+        4.68,
+        1.46,
+        -4.48
+      ],
+      "fov": 48
+    },
+    {
+      "detik": 51.4,
+      "aksi": "centang-absen",
+      "siapa": "Pak Bima",
+      "benda": "absen",
+      "nama": "Rendra",
+      "hadir": true,
+      "durasi": 1.5
+    },
+    {
+      "detik": 51.4,
+      "aksi": "narasi",
+      "teks": "Pak Bima hanya mengangguk. Lalu ia mencentang nama Rendra di kolom hadir dengan pulpen merah.",
+      "durasi": 4.2,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.16,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 55.5,
+      "aksi": "letak",
+      "benda": "pulpen-merah",
+      "di": "pulpen-meja",
+      "durasi": 0.5
+    },
+    {
+      "detik": 55.75,
+      "aksi": "pegang",
+      "siapa": "Pak Bima",
+      "benda": "spidol-sejarah",
+      "durasi": 0.2
+    },
+    {
+      "detik": 56,
+      "aksi": "jalan",
+      "siapa": "Pak Bima",
+      "lewat": [
+        "depan-kelas",
+        "papan-dekat"
+      ],
+      "durasi": 4.3
+    },
+    {
+      "detik": 56,
+      "aksi": "kamera",
+      "shot": "ikuti",
+      "ke": "Pak Bima",
+      "durasi": 0.8
+    },
+    {
+      "detik": 56,
+      "aksi": "narasi",
+      "teks": "Ia berjalan ke papan tulis dan mulai mengajar sejarah. Kami pikir ia hanya sedang bergurau.",
+      "durasi": 4,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.16,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 60.3,
+      "aksi": "hadap",
+      "siapa": "Pak Bima",
+      "ke": "papan-tulis"
+    },
+    {
+      "detik": 60.3,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        1.7,
+        2.55,
+        -3.3
+      ],
+      "ke": [
+        0,
+        2.35,
+        -6.625
+      ],
+      "fov": 58
+    },
+    {
+      "detik": 60.4,
+      "aksi": "tulis-papan",
+      "siapa": "Pak Bima",
+      "teks": "SEJARAH INDONESIA\n1945 — Proklamasi Kemerdekaan",
+      "durasi": 3.4,
+      "ukuran": 65
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Aulia",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Aulia",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Dini",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Dini",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Bimo",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Bimo",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Farel",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Farel",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Nabila",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Nabila",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Rizky",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Rizky",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Salsa",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Salsa",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Raka",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Raka",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Nanda",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Nanda",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Fahri",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Fahri",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Putri",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Putri",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Iqbal",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Iqbal",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Maya",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Maya",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Rafi",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Rafi",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Nisa",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Nisa",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Bagas",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Bagas",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Laras",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Laras",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Damar",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Damar",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Sinta",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Sinta",
+      "jenis": "netral"
+    },
+    {
+      "detik": 61,
+      "aksi": "tengok",
+      "siapa": "Ardi",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 61,
+      "aksi": "ekspresi",
+      "siapa": "Ardi",
+      "jenis": "netral"
+    },
+    {
+      "detik": 64,
+      "aksi": "hadap",
+      "siapa": "Pak Bima",
+      "ke": "Dini"
+    },
+    {
+      "detik": 64,
+      "aksi": "kamera",
+      "shot": "medium",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 64,
+      "aksi": "dialog",
+      "siapa": "Pak Bima",
+      "teks": "Pada tahun seribu sembilan ratus empat puluh lima, Indonesia memproklamasikan kemerdekaannya.",
+      "durasi": 4.5,
+      "suara": {
+        "lang": "id-ID"
+      }
+    },
+    {
+      "detik": 68.6,
+      "aksi": "audio",
+      "efek": "langkah-kaki",
+      "durasi": 3,
+      "volume": 0.58
+    },
+    {
+      "detik": 68.6,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        -3.6,
+        2.1,
+        0.4
+      ],
+      "ke": [
+        -5.73,
+        2.55,
+        -1
+      ],
+      "fov": 58,
+      "durasi": 0.5
+    },
+    {
+      "detik": 68.7,
+      "aksi": "gorden",
+      "nomor": 2,
+      "buka": false
+    },
+    {
+      "detik": 69,
+      "aksi": "narasi",
+      "teks": "Tiba-tiba terdengar langkah kaki dari luar jendela kelas. Langkah itu berhenti.",
+      "durasi": 4.3,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.02,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 69.1,
+      "aksi": "goyang",
+      "nomor": 2,
+      "intensitas": 1.2,
+      "warna": "#eee9de",
+      "durasi": 7.4
+    },
+    {
+      "detik": 69.1,
+      "aksi": "audio",
+      "efek": "angin",
+      "durasi": 5,
+      "volume": 0.27
+    },
+    {
+      "detik": 73.3,
+      "aksi": "kamera",
+      "shot": "close-up",
+      "ke": "Dini"
+    },
+    {
+      "detik": 73.3,
+      "aksi": "tengok",
+      "siapa": "Dini",
+      "ke": "jendela-2"
+    },
+    {
+      "detik": 73.3,
+      "aksi": "ekspresi",
+      "siapa": "Dini",
+      "jenis": "curiga"
+    },
+    {
+      "detik": 73.45,
+      "aksi": "narasi",
+      "teks": "Saat Dini menoleh, tidak ada siapa-siapa. Hanya tirai putih yang bergoyang pelan.",
+      "durasi": 4,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.02,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 75,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        -3.8,
+        2.2,
+        -0.1
+      ],
+      "ke": [
+        -5.73,
+        2.55,
+        -1
+      ],
+      "fov": 49
+    },
+    {
+      "detik": 77.5,
+      "aksi": "kamera",
+      "shot": "close-up",
+      "ke": "Pak Bima"
+    },
+    {
+      "detik": 77.5,
+      "aksi": "tengok",
+      "siapa": "Pak Bima",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 77.6,
+      "aksi": "hadap",
+      "siapa": "Pak Bima",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 78.2,
+      "aksi": "dialog",
+      "siapa": "Pak Bima",
+      "teks": "Bagus, Rendra. Jawabanmu hampir tepat, hanya kurang satu tahun.",
+      "durasi": 4.5,
+      "suara": {
+        "lang": "id-ID"
+      }
+    },
+    {
+      "detik": 82.7,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        1.4,
+        1.42,
+        -4.8
+      ],
+      "ke": [
+        0,
+        0.6,
+        -3
+      ],
+      "fov": 44
+    },
+    {
+      "detik": 82.7,
+      "aksi": "cahaya",
+      "intensitas": 0.62,
+      "warna": "#b2c7eb",
+      "exposure": 0.95,
+      "durasi": 2.3
+    },
+    {
+      "detik": 83,
+      "aksi": "narasi",
+      "teks": "Suasana kelas mendadak dingin. Tidak ada satu pun dari kami yang berani tertawa.",
+      "durasi": 4,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.16,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 83.1,
+      "aksi": "ekspresi",
+      "siapa": "Aulia",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.1,
+      "aksi": "tengok",
+      "siapa": "Aulia",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.1,
+      "aksi": "ekspresi",
+      "siapa": "Rizky",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.1,
+      "aksi": "tengok",
+      "siapa": "Rizky",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.1,
+      "aksi": "ekspresi",
+      "siapa": "Putri",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.1,
+      "aksi": "tengok",
+      "siapa": "Putri",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.1,
+      "aksi": "ekspresi",
+      "siapa": "Bagas",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.1,
+      "aksi": "tengok",
+      "siapa": "Bagas",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.22999999999999,
+      "aksi": "ekspresi",
+      "siapa": "Dini",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.22999999999999,
+      "aksi": "tengok",
+      "siapa": "Dini",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.22999999999999,
+      "aksi": "ekspresi",
+      "siapa": "Salsa",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.22999999999999,
+      "aksi": "tengok",
+      "siapa": "Salsa",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.22999999999999,
+      "aksi": "ekspresi",
+      "siapa": "Iqbal",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.22999999999999,
+      "aksi": "tengok",
+      "siapa": "Iqbal",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.22999999999999,
+      "aksi": "ekspresi",
+      "siapa": "Laras",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.22999999999999,
+      "aksi": "tengok",
+      "siapa": "Laras",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.36,
+      "aksi": "ekspresi",
+      "siapa": "Bimo",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.36,
+      "aksi": "tengok",
+      "siapa": "Bimo",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.36,
+      "aksi": "ekspresi",
+      "siapa": "Raka",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.36,
+      "aksi": "tengok",
+      "siapa": "Raka",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.36,
+      "aksi": "ekspresi",
+      "siapa": "Maya",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.36,
+      "aksi": "tengok",
+      "siapa": "Maya",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.36,
+      "aksi": "ekspresi",
+      "siapa": "Damar",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.36,
+      "aksi": "tengok",
+      "siapa": "Damar",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.49,
+      "aksi": "ekspresi",
+      "siapa": "Farel",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.49,
+      "aksi": "tengok",
+      "siapa": "Farel",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.49,
+      "aksi": "ekspresi",
+      "siapa": "Nanda",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.49,
+      "aksi": "tengok",
+      "siapa": "Nanda",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.49,
+      "aksi": "ekspresi",
+      "siapa": "Rafi",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.49,
+      "aksi": "tengok",
+      "siapa": "Rafi",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.49,
+      "aksi": "ekspresi",
+      "siapa": "Sinta",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.49,
+      "aksi": "tengok",
+      "siapa": "Sinta",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.61999999999999,
+      "aksi": "ekspresi",
+      "siapa": "Nabila",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.61999999999999,
+      "aksi": "tengok",
+      "siapa": "Nabila",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.61999999999999,
+      "aksi": "ekspresi",
+      "siapa": "Fahri",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.61999999999999,
+      "aksi": "tengok",
+      "siapa": "Fahri",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.61999999999999,
+      "aksi": "ekspresi",
+      "siapa": "Nisa",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.61999999999999,
+      "aksi": "tengok",
+      "siapa": "Nisa",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 83.61999999999999,
+      "aksi": "ekspresi",
+      "siapa": "Ardi",
+      "jenis": "takut"
+    },
+    {
+      "detik": 83.61999999999999,
+      "aksi": "tengok",
+      "siapa": "Ardi",
+      "ke": "kursi-kosong"
+    },
+    {
+      "detik": 87,
+      "aksi": "kamera",
+      "shot": "dua",
+      "ke": [
+        "Bimo",
+        "Farel"
+      ]
+    },
+    {
+      "detik": 87,
+      "aksi": "tengok",
+      "siapa": "Bimo",
+      "ke": "Farel"
+    },
+    {
+      "detik": 87,
+      "aksi": "dialog",
+      "siapa": "Bimo",
+      "teks": "Pak Bima bercanda, kan?",
+      "durasi": 2.7,
+      "suara": {
+        "lang": "id-ID",
+        "gaya": "bisik",
+        "volume": 0.28,
+        "pitch": 0.78
+      }
+    },
+    {
+      "detik": 89.8,
+      "aksi": "tengok",
+      "siapa": "Bimo",
+      "ke": "register-spine"
+    },
+    {
+      "detik": 89.8,
+      "aksi": "ekspresi",
+      "siapa": "Bimo",
+      "jenis": "curiga"
+    },
+    {
+      "detik": 90,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        4.67,
+        1.78,
+        -4.24
+      ],
+      "ke": [
+        4.67,
+        1.46,
+        -4.44
+      ],
+      "fov": 48
+    },
+    {
+      "detik": 90.1,
+      "aksi": "foto",
+      "siapa": "Bimo",
+      "benda": "foto-bimo",
+      "teks": "Jangan pernah menoleh ke kursi kosong saat bel berbunyi."
+    },
+    {
+      "detik": 90.2,
+      "aksi": "spawn",
+      "benda": "foto-bimo"
+    },
+    {
+      "detik": 90.4,
+      "aksi": "narasi",
+      "teks": "Namun Bimo berhenti berbisik ketika menyadari sesuatu. Buku absen itu masih terbuka. Ada sebuah foto kecil yang baru saja terselip di samping nama Rendra.",
+      "durasi": 6.6,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.16,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 97,
+      "aksi": "waktu",
+      "jam": 8,
+      "menit": 0,
+      "berjalan": true
+    },
+    {
+      "detik": 97,
+      "aksi": "kamera",
+      "shot": "wide"
+    },
+    {
+      "detik": 97,
+      "aksi": "jalan",
+      "siapa": "Pak Bima",
+      "lewat": [
+        "depan-kelas",
+        "lorong-depan",
+        "lorong-belakang",
+        "pintu"
+      ],
+      "durasi": 8.3
+    },
+    {
+      "detik": 97,
+      "aksi": "audio",
+      "efek": "langkah-kaki",
+      "durasi": 7.8,
+      "loop": true,
+      "volume": 0.2
+    },
+    {
+      "detik": 97,
+      "aksi": "narasi",
+      "teks": "Ketika pelajaran selesai, Pak Bima keluar ruangan. Buku absen itu tertinggal di atas meja guru. Bimo tidak tahan.",
+      "durasi": 6.5,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.02,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 104.5,
+      "aksi": "pintu",
+      "buka": true,
+      "durasi": 0.5
+    },
+    {
+      "detik": 104.5,
+      "aksi": "kamera",
+      "shot": "close-up",
+      "ke": "Bimo"
+    },
+    {
+      "detik": 104.5,
+      "aksi": "ekspresi",
+      "siapa": "Bimo",
+      "jenis": "curiga"
+    },
+    {
+      "detik": 105,
+      "aksi": "pose",
+      "siapa": "Bimo",
+      "jenis": "berdiri"
+    },
+    {
+      "detik": 105.1,
+      "aksi": "jalan",
+      "siapa": "Bimo",
+      "lewat": [
+        "bimo-keluar",
+        "lorong-depan",
+        "bimo-depan",
+        "bimo-intip"
+      ],
+      "durasi": 4.7
+    },
+    {
+      "detik": 105.1,
+      "aksi": "kamera",
+      "shot": "ikuti",
+      "ke": "Bimo",
+      "durasi": 0.7
+    },
+    {
+      "detik": 105.1,
+      "aksi": "audio",
+      "efek": "langkah-kaki",
+      "durasi": 4.6,
+      "loop": true,
+      "volume": 0.25
+    },
+    {
+      "detik": 105.3,
+      "aksi": "jalan",
+      "siapa": "Pak Bima",
+      "lewat": [
+        "luar-kelas"
+      ],
+      "durasi": 1.5
+    },
+    {
+      "detik": 105.4,
+      "aksi": "pintu",
+      "buka": false,
+      "durasi": 0.6
+    },
+    {
+      "detik": 105.5,
+      "aksi": "narasi",
+      "teks": "Ia bangkit dari kursinya dan berjalan ke depan untuk mengintip buku absen itu.",
+      "durasi": 4.1,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.02,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 109.8,
+      "aksi": "hadap",
+      "siapa": "Bimo",
+      "ke": "register-spine"
+    },
+    {
+      "detik": 109.8,
+      "aksi": "gestur",
+      "siapa": "Bimo",
+      "jenis": "baca",
+      "durasi": 2.7
+    },
+    {
+      "detik": 110,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        4.74,
+        1.87,
+        -4.16
+      ],
+      "ke": [
+        4.75,
+        1.467,
+        -4.395
+      ],
+      "fov": 42,
+      "durasi": 0.5
+    },
+    {
+      "detik": 110,
+      "aksi": "narasi",
+      "teks": "Wajah Bimo langsung pucat. Foto tiga kali empat itu bukan foto orang asing.",
+      "durasi": 4,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.16,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 114,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "ke": [
+        4.15,
+        1.23,
+        -3.8
+      ],
+      "posisi": [
+        4.92,
+        1.5,
+        -4.02
+      ],
+      "fov": 46
+    },
+    {
+      "detik": 114,
+      "aksi": "ubah-tampilan",
+      "siapa": "Bimo",
+      "tampilan": {
+        "skin": "#eadbcc"
+      }
+    },
+    {
+      "detik": 114,
+      "aksi": "ekspresi",
+      "siapa": "Bimo",
+      "jenis": "takut"
+    },
+    {
+      "detik": 114,
+      "aksi": "kamera-efek",
+      "getar": 0.022,
+      "blur": 0.32,
+      "fokus": "Bimo",
+      "durasi": 0.65
+    },
+    {
+      "detik": 115.2,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        4.75,
+        1.54,
+        -4.382
+      ],
+      "ke": [
+        4.75,
+        1.467,
+        -4.395
+      ],
+      "fov": 42
+    },
+    {
+      "detik": 115.2,
+      "aksi": "kamera-efek",
+      "getar": 0,
+      "blur": 0
+    },
+    {
+      "detik": 115.2,
+      "aksi": "narasi",
+      "teks": "Itu foto dirinya sendiri, mengenakan seragam sekolah yang sama persis dengan yang ia pakai hari ini.",
+      "durasi": 6.0,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.02,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 121.2,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        4.75,
+        1.514,
+        -4.386
+      ],
+      "ke": [
+        4.75,
+        1.467,
+        -4.395
+      ],
+      "fov": 43,
+      "durasi": 0.75
+    },
+    {
+      "detik": 121.2,
+      "aksi": "narasi",
+      "teks": "Namun di latar belakang foto itu, papan tulis kelas kami bertuliskan satu kalimat: Jangan pernah menoleh ke kursi kosong saat bel berbunyi.",
+      "durasi": 7.8,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.02,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 129,
+      "aksi": "audio",
+      "efek": "bel-sekolah",
+      "durasi": 3.5,
+      "volume": 0.8
+    },
+    {
+      "detik": 129,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "ke": [
+        4.15,
+        1.23,
+        -3.8
+      ],
+      "posisi": [
+        4.92,
+        1.5,
+        -4.02
+      ],
+      "fov": 46
+    },
+    {
+      "detik": 129,
+      "aksi": "kamera-efek",
+      "getar": 0.03,
+      "blur": 0.25,
+      "fokus": "Bimo",
+      "durasi": 0.5
+    },
+    {
+      "detik": 129,
+      "aksi": "ekspresi",
+      "siapa": "Bimo",
+      "jenis": "kaget"
+    },
+    {
+      "detik": 132.1,
+      "aksi": "narasi",
+      "teks": "Dan tepat pada detik itu, bel pergantian jam berbunyi.",
+      "durasi": 3,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.02,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 132.1,
+      "aksi": "kamera-efek",
+      "getar": 0,
+      "blur": 0
+    },
+    {
+      "detik": 135,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        0,
+        3.7,
+        -5.85
+      ],
+      "ke": [
+        0,
+        1.0,
+        5.5
+      ],
+      "fov": 83,
+      "durasi": 1.3
+    },
+    {
+      "detik": 135,
+      "aksi": "narasi",
+      "teks": "Seluruh siswa baru menyadari satu hal yang sejak pagi tidak mereka perhatikan: jumlah meja di kelas itu sebenarnya dua puluh satu.",
+      "durasi": 6.1,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.16,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 136.0,
+      "aksi": "tengok",
+      "siapa": "Aulia",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.0,
+      "aksi": "ekspresi",
+      "siapa": "Aulia",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.0,
+      "aksi": "tengok",
+      "siapa": "Nabila",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.0,
+      "aksi": "ekspresi",
+      "siapa": "Nabila",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.0,
+      "aksi": "tengok",
+      "siapa": "Nanda",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.0,
+      "aksi": "ekspresi",
+      "siapa": "Nanda",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.0,
+      "aksi": "tengok",
+      "siapa": "Maya",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.0,
+      "aksi": "ekspresi",
+      "siapa": "Maya",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.0,
+      "aksi": "tengok",
+      "siapa": "Laras",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.0,
+      "aksi": "ekspresi",
+      "siapa": "Laras",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.18,
+      "aksi": "tengok",
+      "siapa": "Dini",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.18,
+      "aksi": "ekspresi",
+      "siapa": "Dini",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.18,
+      "aksi": "tengok",
+      "siapa": "Rizky",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.18,
+      "aksi": "ekspresi",
+      "siapa": "Rizky",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.18,
+      "aksi": "tengok",
+      "siapa": "Fahri",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.18,
+      "aksi": "ekspresi",
+      "siapa": "Fahri",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.18,
+      "aksi": "tengok",
+      "siapa": "Rafi",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.18,
+      "aksi": "ekspresi",
+      "siapa": "Rafi",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.18,
+      "aksi": "tengok",
+      "siapa": "Damar",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.18,
+      "aksi": "ekspresi",
+      "siapa": "Damar",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.36,
+      "aksi": "tengok",
+      "siapa": "Bimo",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.36,
+      "aksi": "ekspresi",
+      "siapa": "Bimo",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.36,
+      "aksi": "tengok",
+      "siapa": "Salsa",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.36,
+      "aksi": "ekspresi",
+      "siapa": "Salsa",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.36,
+      "aksi": "tengok",
+      "siapa": "Putri",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.36,
+      "aksi": "ekspresi",
+      "siapa": "Putri",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.36,
+      "aksi": "tengok",
+      "siapa": "Nisa",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.36,
+      "aksi": "ekspresi",
+      "siapa": "Nisa",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.36,
+      "aksi": "tengok",
+      "siapa": "Sinta",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.36,
+      "aksi": "ekspresi",
+      "siapa": "Sinta",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.54,
+      "aksi": "tengok",
+      "siapa": "Farel",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.54,
+      "aksi": "ekspresi",
+      "siapa": "Farel",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.54,
+      "aksi": "tengok",
+      "siapa": "Raka",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.54,
+      "aksi": "ekspresi",
+      "siapa": "Raka",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.54,
+      "aksi": "tengok",
+      "siapa": "Iqbal",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.54,
+      "aksi": "ekspresi",
+      "siapa": "Iqbal",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.54,
+      "aksi": "tengok",
+      "siapa": "Bagas",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.54,
+      "aksi": "ekspresi",
+      "siapa": "Bagas",
+      "jenis": "takut"
+    },
+    {
+      "detik": 136.54,
+      "aksi": "tengok",
+      "siapa": "Ardi",
+      "ke": "buku-21"
+    },
+    {
+      "detik": 136.54,
+      "aksi": "ekspresi",
+      "siapa": "Ardi",
+      "jenis": "takut"
+    },
+    {
+      "detik": 141.1,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        2.0,
+        2.5,
+        6.2
+      ],
+      "ke": [
+        0,
+        1.05,
+        8.16
+      ],
+      "fov": 52,
+      "durasi": 1.0
+    },
+    {
+      "detik": 141.2,
+      "aksi": "audio",
+      "efek": "balik-halaman",
+      "durasi": 10,
+      "loop": true,
+      "volume": 0.35
+    },
+    {
+      "detik": 141.2,
+      "aksi": "narasi",
+      "teks": "Dan satu buku tulis yang terbuka di baris paling belakang terus membalik halamannya sendiri, meskipun tidak ada angin sama sekali.",
+      "durasi": 8,
+      "suara": {
+        "lang": "id-ID",
+        "pitch": 0.88,
+        "rate": 1.02,
+        "volume": 1
+      }
+    },
+    {
+      "detik": 149.2,
+      "aksi": "kamera",
+      "shot": "bebas",
+      "posisi": [
+        0.5,
+        1.45,
+        8.65
+      ],
+      "ke": [
+        0.1,
+        0.96,
+        8.16
+      ],
+      "fov": 42,
+      "durasi": 1.1
+    },
+    {
+      "detik": 149.2,
+      "aksi": "cahaya",
+      "intensitas": 0.48,
+      "warna": "#adc3e9",
+      "exposure": 0.83,
+      "durasi": 2
+    },
+    {
+      "detik": 150,
+      "aksi": "kamera-efek",
+      "getar": 0,
+      "blur": 0.2,
+      "fokus": "buku-misteri"
+    }
+  ]
+}

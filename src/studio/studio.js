@@ -1,12 +1,16 @@
 import example from './contoh.json';
 import classroomExample from './contoh-belajar.json';
-import { EXPRESSIONS, GESTURES, PROPS, SHOTS, readScript } from './naskah.js';
+import rendraExample from './contoh-rendra.json';
+import { createStudioScene } from './production-scene.js';
+import { createProductionAudio, BUILTIN_SOUNDS } from './production-audio.js';
+import { EXPRESSIONS, GESTURES, PROPS, SHOTS, V2_ACTIONS, readScript } from './naskah.js';
 import { classroomMarks, createPlayback } from './playback.js';
 import './studio.css';
 
 const STORAGE_KEY = 'iklass.studio.script.v1';
 
 export function mountStudio(environment) {
+  const productionScene=createStudioScene(environment);
   const marks = classroomMarks(environment.rear, environment.platform);
   const ui = document.createElement('section');
   ui.id = 'studio';
@@ -21,7 +25,9 @@ export function mountStudio(environment) {
         <button type="button" data-control="download">Unduh JSON</button>
         <button type="button" data-control="example">Contoh ujian</button>
         <button type="button" data-control="classroomExample">Contoh pinjam pensil</button>
+        <button type="button" data-control="rendraExample">Cerita Rendra</button>
       </div>
+      <details><summary>Masukkan aset sendiri (gambar/audio)</summary><label class="studio-file">Pilih gambar atau audio<input data-asset type="file" accept="image/png,image/jpeg,image/webp,audio/*"></label><textarea class="studio-asset-uri" rows="2" readonly placeholder="URI aset akan muncul di sini. Salin ke src pada aba-aba tekstur/audio."></textarea><button data-control="copyAsset" type="button">Salin URI</button></details>
       <details><summary>Pustaka naskah</summary><dl class="studio-library"></dl></details>
       <label for="studio-cues">Lompat ke aba-aba</label>
       <select id="studio-cues"><option value="">Pilih aba-aba</option></select>
@@ -33,6 +39,7 @@ export function mountStudio(environment) {
       <input type="range" min="0" step="0.01" aria-label="Posisi adegan">
       <output></output>
       <button type="button" data-control="editor" aria-expanded="true">Sembunyikan editor</button>
+      <button type="button" data-control="audio" aria-pressed="true">Audio aktif</button>
       <button type="button" data-control="record">Mode rekam</button>
     </div>
     <p class="studio-subtitle" hidden></p>
@@ -40,7 +47,8 @@ export function mountStudio(environment) {
   `;
   document.querySelector('#game').append(ui);
   document.body.classList.add('studio-mode');
-  const editor = ui.querySelector('textarea');
+  const editor = ui.querySelector('#studio-script');
+  const assetURI=ui.querySelector('.studio-asset-uri');
   const status = ui.querySelector('.studio-status');
   const slider = ui.querySelector('input[type=range]');
   const play = ui.querySelector('[data-control=play]');
@@ -50,7 +58,7 @@ export function mountStudio(environment) {
   const library = ui.querySelector('.studio-library');
   for (const [label, values] of [
     ['Ekspresi', EXPRESSIONS], ['Gestur', GESTURES], ['Properti', Object.keys(PROPS)],
-    ['Kamera', SHOTS], ['Lokasi', Object.keys(marks)],
+    ['Kamera', SHOTS], ['Aksi produksi v2', V2_ACTIONS], ['Efek suara', BUILTIN_SOUNDS], ['Lokasi', Object.keys(marks)],
   ]) {
     const term = document.createElement('dt');
     const detail = document.createElement('dd');
@@ -60,6 +68,7 @@ export function mountStudio(environment) {
   }
   let script;
   let playback;
+  let audio;let audioEnabled=true;
   let playing = false;
   let time = 0;
   let countdown = 0;
@@ -74,8 +83,9 @@ export function mountStudio(environment) {
   function load(source) {
     try {
       const next = readScript(source, marks);
-      const replacement = createPlayback({ ...environment, script: next, subtitle });
-      playback?.dispose();
+      const replacement = createPlayback({ ...environment, productionScene, script: next, subtitle });
+      playback?.dispose(); audio?.dispose();
+      audio=createProductionAudio(next);audio.setEnabled(audioEnabled);
       playback = replacement;
       script = next;
       editor.value = source;
@@ -101,6 +111,7 @@ export function mountStudio(environment) {
   }
 
   function rewind() {
+    audio?.pause();
     time = 0;
     playback.rewind();
     refresh();
@@ -110,6 +121,9 @@ export function mountStudio(environment) {
     apply: () => load(editor.value),
     example: () => load(JSON.stringify(example, null, 2)),
     classroomExample: () => load(JSON.stringify(classroomExample, null, 2)),
+    rendraExample: () => load(JSON.stringify(rendraExample, null, 2)),
+    async copyAsset(){if(!assetURI.value)return;try{await navigator.clipboard.writeText(assetURI.value);status.textContent='URI aset disalin. Tempel sebagai nilai src.';}catch{assetURI.focus();assetURI.select();status.textContent='Salin URI aset secara manual.';}},
+    audio(){audioEnabled=!audioEnabled;audio?.setEnabled(audioEnabled);if(audioEnabled)audio?.unlock();const btn=ui.querySelector('[data-control=audio]');btn.textContent=audioEnabled?'Audio aktif':'Audio mati';btn.setAttribute('aria-pressed',String(audioEnabled));},
     download() {
       try {
         readScript(editor.value, marks);
@@ -126,6 +140,7 @@ export function mountStudio(environment) {
     play() {
       if (time >= script.durasi) rewind();
       playing = !playing;
+      if(playing)audio?.unlock();else audio?.pause();
       refresh();
     },
     rewind() {
@@ -141,6 +156,7 @@ export function mountStudio(environment) {
     stop: () => endRecording(),
     record() {
       rewind();
+      audio?.unlock();
       stop.hidden = true;
       record = true;
       playing = true;
@@ -152,6 +168,7 @@ export function mountStudio(environment) {
   };
   function endRecording() {
     record = false;
+    audio?.pause();
     stop.hidden = true;
     playing = false;
     ui.classList.remove('studio-recording');
@@ -162,7 +179,8 @@ export function mountStudio(environment) {
     const action = event.target.closest('[data-control]')?.dataset.control;
     if (action) actions[action]();
   });
-  ui.querySelector('input[type=file]').addEventListener('change', async event => {
+  ui.querySelector('[data-asset]').addEventListener('change',event=>{const file=event.target.files[0];if(!file)return;if(file.size>5_500_000||!(/^(image\/(png|jpeg|webp)|audio\/[a-z0-9.+-]+)$/i.test(file.type))){status.textContent='Pilih PNG/JPG/WebP atau audio maksimal 5,5 MB.';return;}const reader=new FileReader();reader.onload=()=>{assetURI.value=String(reader.result);status.textContent='Aset siap. Salin URI ke src pada naskah.';};reader.onerror=()=>{status.textContent='Aset gagal dibaca.';};reader.readAsDataURL(file);event.target.value='';});
+  ui.querySelector('input[type=file]:not([data-asset])').addEventListener('change', async event => {
     const file = event.target.files[0];
     if (!file) return;
     try {
@@ -175,6 +193,7 @@ export function mountStudio(environment) {
   });
   function seek(value) {
     playing = false;
+    audio?.pause();
     time = Number(value);
     playback.seek(time);
     refresh();
@@ -186,6 +205,7 @@ export function mountStudio(environment) {
   addEventListener('keydown', event => {
     if (record && event.key === 'Escape') endRecording();
   });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){playing=false;audio?.pause();refresh();}});
   document.addEventListener('fullscreenchange', () => {
     if (record && !document.fullscreenElement) endRecording();
   });
@@ -198,6 +218,7 @@ export function mountStudio(environment) {
   }
   if (!playback) actions.example();
   return {
+    render:()=>productionScene.render(),
     update(dt) {
       if (!playing) return;
       if (record && countdown > 0) {
@@ -208,8 +229,10 @@ export function mountStudio(environment) {
       }
       time = Math.min(script.durasi, time + dt);
       playback.seek(time);
+      audio?.sync(time,true);
+      if(audio?.warning)status.textContent=script.judul+' · '+audio.warning;
       if (time >= script.durasi) {
-        playing = false;
+        playing = false; audio?.pause();
         if (record) stop.hidden = false;
       }
       refresh();

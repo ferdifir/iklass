@@ -125,8 +125,20 @@ const requestHandler = async (req, res) => {
   const file = path === '/' ? 'index.html' : `.${path}`;
   try {
     const body = await readFile(resolve(root, 'dist', file));
-    const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
-    res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream' }); res.end(body);
+    const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.mp3':'audio/mpeg', '.wav':'audio/wav', '.ogg':'audio/ogg', '.m4a':'audio/mp4', '.mp4':'video/mp4', '.json':'application/json', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
+    const type = types[extname(file)] || 'application/octet-stream';
+    if (type.startsWith('audio/')) {
+      const range=req.headers.range;
+      const headers={'content-type':type,'accept-ranges':'bytes','content-length':body.length};
+      if(range){const match=/^bytes=(\d*)-(\d*)$/.exec(range);let start=0,end=body.length-1;
+        if(!match||(!match[1]&&!match[2])){res.writeHead(416,{'content-range':`bytes */${body.length}`});res.end();return;}
+        if(match[1]){start=Number(match[1]);if(match[2])end=Math.min(end,Number(match[2]));}else start=Math.max(0,body.length-Number(match[2]));
+        if(start<0||start>end||start>=body.length||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)){res.writeHead(416,{'content-range':`bytes */${body.length}`});res.end();return;}
+        res.writeHead(206,{...headers,'content-length':end-start+1,'content-range':`bytes ${start}-${end}/${body.length}`});res.end(body.subarray(start,end+1));return;
+      }
+      res.writeHead(200,headers);res.end(body);return;
+    }
+    res.writeHead(200, { 'content-type': type }); res.end(body);
   } catch { res.writeHead(404); res.end('Not found'); }
 };
 const certPath = process.env.HTTPS_CERT;

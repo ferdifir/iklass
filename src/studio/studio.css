@@ -68,3 +68,5 @@ body.studio-mode > :not(#game, script) { display: none !important; }
 .studio-library dt { font-weight: 700; }
 .studio-library dd { margin: 0 0 6px; }
 #studio .studio-stop { position: fixed; z-index: 12; top: 12px; right: 12px; }
+
+.studio-panel textarea.studio-asset-uri {height:62px;min-height:48px;overflow:auto;}

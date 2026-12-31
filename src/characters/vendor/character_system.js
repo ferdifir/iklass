@@ -884,24 +884,26 @@ function sculptHeadVox(a, expression) {
       if (expression === "senang" || expression === "kedip") {
         v.box(x, 4, 3, x + 2, 5, 4, mouthCol);
       } else {
-        v.box(x, 4, 3, x + 2, expression === "kaget" ? 7 : 6, 4, whiteEye);
+        v.box(x, 4, 3, x + 2, ["kaget", "takut"].includes(expression) ? 7 : 6, 4, whiteEye);
         v.put(x + 1, 5, 3, mouthCol);
       }
     }
-    const open = expression === "kaget" || expression === "bicara";
+    const open = ["kaget", "takut", "bicara"].includes(expression);
     v.box(-1, 1, 3, 1, open ? 3 : 2, 4, mouthCol);
     if (expression === "senang") {
       v.put(-2, 2, 3, mouthCol);
       v.put(1, 2, 3, mouthCol);
     }
-    if (expression === "marah" || expression === "sedih") {
-      const angry = expression === "marah";
+    if (["marah", "sedih", "takut", "bingung", "curiga"].includes(expression)) {
+      const angry = expression === "marah" || expression === "curiga";
       v.put(-3, angry ? 6 : 5, 3, browCol);
       v.put(-2, angry ? 5 : 6, 3, browCol);
       v.put(1, angry ? 5 : 6, 3, browCol);
       v.put(2, angry ? 6 : 5, 3, browCol);
       v.put(-2, 1, 3, mouthCol);
       v.put(1, 1, 3, mouthCol);
+      if (expression === "bingung" || expression === "curiga") { v.put(2, 6, 3, browCol); v.put(1, 5, 3, skin); }
+      if (expression === "takut") { v.put(-3, 6, 3, browCol); v.put(2, 6, 3, browCol); }
     }
   }
 
@@ -1317,6 +1319,7 @@ export function buildCharacterAvatarRig(appearance, options = {}) {
     setAppearance,
     setExpression,
     setFirstPersonMode,
+    resetMotion() { gaitPhase = smoothBodyLift = smoothTorsoRx = smoothLeftLegRx = smoothRightLegRx = smoothLeftArmRx = smoothLeftArmRz = smoothRightArmRx = smoothRightArmRy = smoothRightArmRz = 0; },
     applyPose,
     dispose,
   };

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ruang-kelas-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',
@@ -43,7 +43,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname === '/ws') return;
+  if (request.method !== 'GET' || request.headers.has('range') || url.origin !== self.location.origin || url.pathname === '/ws') return;
 
   if (url.pathname === '/api/lessons') {
     event.respondWith((async () => {

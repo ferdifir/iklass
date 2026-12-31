@@ -30,7 +30,8 @@ export function createClassroomCurtains(scene, windowCenters) {
 
       const foldWidth = CLOSED_LEAF_WIDTH / FOLD_COUNT;
       for (let fold = 0; fold < FOLD_COUNT; fold += 1) {
-        const pleat = new THREE.Mesh(new THREE.BoxGeometry(0.055, CURTAIN_HEIGHT, foldWidth + 0.012), FOLD_MATERIALS[fold % FOLD_MATERIALS.length]);
+        const pleat = new THREE.Mesh(new THREE.BoxGeometry(0.055, CURTAIN_HEIGHT, foldWidth + 0.012), FOLD_MATERIALS[fold % FOLD_MATERIALS.length].clone());
+        pleat.userData.studioPleat = true;
         pleat.position.z = -CLOSED_LEAF_WIDTH / 2 + (fold + 0.5) * foldWidth;
         group.add(pleat);
 
@@ -92,5 +93,18 @@ export function createClassroomCurtains(scene, windowCenters) {
     toggle,
     applyNetworkState,
     update,
+    studioWind(index, amount, time, color) {
+      const curtain = windows[index]; if (!curtain) return;
+      for (const {group,side} of curtain.leaves) {
+        group.children.filter(p=>p.userData.studioPleat).forEach((pleat,i)=>{
+          const tilt=amount*(.12*Math.sin(time*3.4+i*.6+side)+.08*Math.sin(time*6.1+i*.9));
+          pleat.rotation.z=tilt; pleat.position.x=-Math.sin(tilt)*CURTAIN_HEIGHT/2;
+          if(color)pleat.material.color.set(color);
+        });
+      }
+    },
+    resetStudio() {
+      windows.forEach((curtain,index)=>{setOpen(index,true);curtain.leaves.forEach(({group})=>group.children.filter(p=>p.userData.studioPleat).forEach((pleat,i)=>{pleat.rotation.z=0;pleat.position.x=0;pleat.material.color.copy(FOLD_MATERIALS[i%FOLD_MATERIALS.length].color);}));});update(2);
+    },
   };
 }

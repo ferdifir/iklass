@@ -2,11 +2,11 @@
 
 Jalankan iKlass seperti biasa dan pilih **Buka Studio** di lobi. Naskah contoh langsung dimuat. Ubah naskah di panel lalu pilih **Terapkan**, atau buka berkas JSON yang sudah disiapkan. **Unduh JSON** menyimpan naskah yang sedang diedit. Naskah terakhir yang berhasil diterapkan tersimpan di browser. Pakai daftar **Lompat ke aba-aba** atau garis waktu untuk memeriksa shot dan **Awal** untuk mengulang.
 
-Untuk merekam, mulai aplikasi screen recorder lalu pilih **Mode rekam**. Studio mencoba masuk layar penuh, menyembunyikan panel, dan memberi hitung mundur tiga detik. Tekan Escape untuk kembali ke editor. Pada akhir adegan, Studio menahan gambar terakhir dan menampilkan tombol **Kembali ke editor**. Dialog tampil sebagai teks dengan animasi mulut sederhana.
+Untuk merekam, mulai aplikasi screen recorder lalu pilih **Mode rekam**. Studio mencoba masuk layar penuh, menyembunyikan panel, dan memberi hitung mundur tiga detik. Tekan Escape untuk kembali ke editor. Pada akhir adegan, Studio menahan gambar terakhir dan menampilkan tombol **Kembali ke editor**. Dialog tampil sebagai teks dengan animasi mulut sederhana; versi 2 juga mendukung TTS, rekaman dialog, musik, dan efek suara.
 
 ## Berikan panduan ini ke chatbot
 
-Lampirkan panduan ini, [skema JSON versi 1](naskah.schema.json), dan salah satu contoh lengkap ([ujian mendadak](contoh.json) atau [pinjam pensil](contoh-belajar.json)). Lalu salin instruksi berikut dan isi brief episodenya.
+Lampirkan panduan ini, [skema JSON v1/v2](naskah.schema.json), dan salah satu contoh lengkap ([ujian mendadak](contoh.json) atau [pinjam pensil](contoh-belajar.json)). Lalu salin instruksi berikut dan isi brief episodenya.
 
 > Buat satu naskah untuk Studio iKlass sesuai skema JSON dan katalog aksi di panduan terlampir. Keluarkan hanya satu objek JSON valid, tanpa Markdown, komentar, atau koma setelah elemen terakhir. Gunakan hanya aksi, jenis properti dan shot yang didukung. Deklarasikan semua pemeran, properti, dan titik buatan sebelum merujuk namanya. Susun aba-aba sesuai waktu. Periksa setiap durasi, rute, perpindahan benda, dan perpindahan kamera. Isi dialog sebagai subtitle. Kembalikan JSON yang siap ditempel ke Studio.
 >
@@ -50,7 +50,7 @@ Lokasi bawaan mencakup pintu, lorong, papan tulis, area guru, serta kursi, meja,
 
 Jenis properti awal meliputi `tumpukan-soal`, `lembar-soal`, `buku`, `pensil`, `penghapus`, `penggaris`, `spidol`, `penghapus-papan`, `tas`, `botol`, dan `laptop`. Untuk beberapa adegan, letakkan aba-aba pose, properti, dan kamera pada awal segmen yang baru. Viewer memutar seluruh segmen sesuai durasi naskah.
 
-Pustaka ini mendukung kombinasi aksi yang terdaftar. Model tambahan dan rekaman suara masih memerlukan penambahan ke Studio.
+Untuk properti tambahan, rekaman audio dan efek produksi, lihat bagian Studio v2 di bawah.
 
 ### Cara menyusun adegan
 
@@ -60,3 +60,51 @@ Pustaka ini mendukung kombinasi aksi yang terdaftar. Model tambahan dan rekaman 
 - `tengok` membatasi putaran kepala. Gunakan `hadap` jika badan perlu berputar. Gerakan seperti meraih dan menulis berupa pose terprogram. Tempatkan kamera, pemeran, dan properti berdekatan agar sentuhannya terlihat meyakinkan.
 - Saat membagikan, hitung akhir aksi sebagai detik mulai ditambah durasi berjalan setiap tujuan dan satu detik untuk tiap meja. Saat menyerahkan, cek bahwa kamera memperlihatkan kedua pemeran dan benda sudah dipegang.
 - Jika JSON tidak diterima, baca pesan Studio, koreksi nama atau parameter yang dilaporkan, lalu terapkan lagi. Untuk menyimpan episode terpisah, gunakan **Unduh JSON**.
+
+## Studio v2 — produksi cerita dan horor
+
+Naskah versi 1 tetap bisa dibuka. Untuk fasilitas produksi berikut gunakan `"versi": 2`. Tekan **Cerita Rendra** untuk memuat [contoh lengkap 153 detik](contoh-rendra.json) (20 siswa, Pak Bima, kursi ke-21, foto, suara, dan ending buku misterius). Skema [naskah.schema.json](naskah.schema.json) menerima v1 dan v2; gunakan skema terbaru saat meminta AI menulis episode.
+
+### Properti dan posisi
+
+- Jenis baru: `kursi-lipat` (kursi plastik dengan engsel), `tumpukan-kursi` (troli dengan sampai 30 kursi terlipat), `meja` (meja siswa tambahan), `buku-absen` (buku biru dengan daftar hadir), `pulpen`, dan `foto` (ukuran fisik 3×4 cm). `buku` v2 memiliki halaman yang dapat bergerak. Semua objek adalah mesh 3D, tidak hanya gambar tempel.
+- Deklarasi properti tambahan: `aktif` (default true; false berarti tersembunyi sampai `spawn`), `rotasi` dalam derajat `[x,y,z]`, `terlipat` untuk kursi, `jumlah` 1–30 untuk tumpukan. `skala` tetap tersedia. `buku` dan `buku-absen` v2 menggunakan titik di punggung/spine buku, halaman kanan membentang ke +X; foto dan pulpen menggunakan titik tengah bawah. Meja dan kursi memakai titik lantai.
+- Deklarasikan lokasi kustom di `titik`, misalnya `"meja-21": [0,0,8.16]`, `"buku-21": [0,0.90,8.16]`. Spawn berarti memunculkan objek yang sudah dideklarasikan; despawn menghilangkannya. Agar seek deterministik, jangan memakai ID benda sebelum dideklarasikan.
+
+| Aksi v2 | Parameter selain `detik`, `aksi` |
+| --- | --- |
+| `spawn` | `benda`, opsional `di` (lokasi awal/default deklarasi). |
+| `despawn` | `benda`. |
+| `gerak-benda` | `benda`, `durasi`, satu/lebih `di`, `offset` (meter relatif), `rotasi` (derajat absolut). Objek bergerak bebas tanpa pemeran. |
+| `lipat-kursi` | `benda` jenis kursi lipat, `terlipat` boolean, `durasi`. |
+| `jumlah-benda` | `benda` tumpukan kursi, `jumlah` 0 sampai jumlah yang dideklarasikan. |
+| `isi-absen` | `benda` buku absen, `nama` (1–21 nama unik), opsional `hadir` (nama yang sudah dicentang), `judul`. |
+| `centang-absen` | `siapa`, `benda`, `nama` dari daftar, `hadir` boolean, `durasi`. Gerakan menulis dengan tanda merah; pegang pulpen dan hadapkan pemeran terlebih dahulu. |
+| `foto` | `benda` jenis foto, `siapa` (nama karakter), opsional `teks` untuk tulisan di latar papan tulis foto. Potret dirender dari avatar yang sama pada detik cue. |
+| `tekstur` | `benda` foto/buku/buku absen/lembar soal, `src` (alamat aset pada server sendiri atau URI data gambar PNG/JPEG/WebP). |
+| `balik-halaman` | `benda` buku/buku absen, `durasi`, opsional `interval` (0,2–10 detik untuk membalik berulang). Buka buku dahulu. |
+| `tulis-papan` | `teks` (maks 500 karakter, newline untuk baris baru), `durasi`, opsional `siapa`, `warna`, `ukuran` 20–150 px. Tulisan muncul bertahap; siapkan spidol dan posisi dekat papan jika ada pemeran. |
+| `hapus-papan` | Opsional `siapa`, `durasi` untuk gestur menghapus; permukaan papan dibersihkan pada detik cue. |
+| `waktu` | `jam` 0–23, `menit` 0–59, opsional `berjalan` boolean (detik jam mengikuti timeline). |
+| `cahaya` | `intensitas` 0–2 relatif pencahayaan asli, opsional `warna`, `exposure` .1–2.5, `durasi` transisi. |
+| `goyang` | `nomor` jendela 1–4, `intensitas` 0–2, `durasi`, `warna` opsional. Kain bergoyang dan berhenti setelah durasi. |
+| `ubah-tampilan` | `siapa`, `tampilan` (misalnya `{"skin":"#eadbcc"}`) untuk wajah pucat atau perubahan penampilan; ekspresi baru: `takut`, `bingung`, `curiga`. |
+| `kamera-efek` | `getar` 0–.3 meter, `blur` 0–1, `fokus` jarak meter/nama pemeran/properti/titik/koordinat, opsional `durasi` peluruhan getar. Blur menggunakan depth-of-field 3D, menetap sampai disetel nol. |
+| `audio` | `durasi`, `efek` bawaan **atau** `src` file suara/musik, opsional `volume` 0–1, `loop` boolean. |
+| `narasi` | `teks`, `durasi`, opsional `suara` seperti di bawah; tidak menggerakkan mulut pemeran. |
+
+`hadap`, `tengok`, dan shot bebas dapat menargetkan nama properti. Untuk insert shot foto 3×4 cm, letakkan kamera sekitar 5–10 cm dari foto, arahkan ke titik di permukaannya, dan gunakan FOV 35–50. Untuk blur reset: `{"detik": 20, "aksi":"kamera-efek", "getar":0, "blur":0}`.
+
+### Suara dan aset
+
+`dialog` dan `narasi` tetap menampilkan subtitle. Untuk TTS gunakan `"suara": true` atau objek seperti `{"lang":"id-ID","pitch":0.9,"rate":1.05,"volume":0.9,"gaya":"normal"}`. `nama` opsional adalah nama voice yang diberikan browser. Set `pemeran.NAMA.suara` untuk default suara tiap pemeran. `gaya: "bisik"` mengatur volume dan pitch rendah (simulasi, bukan bisikan manusia asli). Voice bergantung perangkat. Untuk rekaman yang bisa seek dan sinkron secara akurat, gunakan `"suara":{"src":"/studio/dialog-bimo.mp3","volume":1}`. TTS tidak dapat melompat ke tengah kalimat: mundur ke awal cue untuk mendengarnya lagi.
+
+Efek suara bawaan: `bel-sekolah`, `langkah-kaki`, `balik-halaman`, `angin`, `kursi-geser`, `pintu`, `detak-jam`. Gunakan `src: "/studio/rendra-underscore.mp3"` untuk musik suspense yang disertakan. Efek memiliki panjang klip alami, pakai `loop: true` untuk berulang selama durasi cue. Track dapat tumpang tindih dengan dialog dan narasi. Tombol **Audio aktif/mati** mengendalikan seluruh track. Audio baru berbunyi setelah **Putar** atau **Mode rekam** (izin autoplay browser).
+
+Untuk aset sendiri, simpan berkas di `public/studio/` sebelum build lalu rujuk `/studio/nama-file.ext`, atau buka **Masukkan aset sendiri**, pilih gambar/audio maksimal 5,5 MB, salin URI, dan tempel sebagai nilai JSON `src`. URI panjang dapat membuat localStorage penuh; unduh naskah untuk menjaga salinannya. Hindari URL server luar. Mode rekam tetap menggunakan screen recorder perangkat; pilih perekaman **audio internal/perangkat** bila tersedia. Pada beberapa perangkat TTS sistem tidak ikut direkam; gunakan track audio rekaman untuk hasil konsisten.
+
+### Pemeriksaan
+
+Jalankan `npm test` untuk uji validasi, replay/restart dengan mesh asli Three.js, dan regresi contoh v1. Jalankan `npm run build` untuk build produksi. Setelah deployment, buka `/?studio`, pilih **Cerita Rendra**, periksa shot di timeline dan klik **Mode rekam**. Periksa kualitas suara Indonesia dan performa GPU pada perangkat tujuan.
+
+Catatan penyutradaraan: dua puluh satu kursi lipat dibawa memakai troli agar masuk akal secara visual. Setelah satu kursi diturunkan, tersisa dua puluh di troli. Bentuk avatar tetap memakai gaya voxel asli iKlass, dan gerak menggunakan rig lama. Naskah mempertahankan ending yang menggantung sesuai cerita sumber.

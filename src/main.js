@@ -1517,7 +1517,7 @@ renderer.domElement.addEventListener('pointercancel', endLook);
 
 const studio = studioMode
   ? mountStudio({
-    scene, camera, entryDoor, curtains: classroomCurtains, floorHeightAt,
+    scene, camera, renderer, entryDoor, curtains: classroomCurtains, floorHeightAt, boardCanvas, boardTexture, boardColor,
     rear: CLASSROOM_REAR_Z, platform: TEACHING_PLATFORM_HEIGHT,
   })
   : null;
@@ -1526,10 +1526,11 @@ function animate(now) {
   requestAnimationFrame(animate);
   if (now - lastFrame < 33) return; // Cap rendering to about 30 fps for older PCs.
   lastFrame = now;
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const elapsed = clock.getDelta();
+  const dt = Math.min(elapsed, 0.05);
   if (studio) {
-    studio.update(dt);
-    renderer.render(scene, camera);
+    studio.update(Math.min(elapsed, 0.5));
+    studio.render();
     return;
   }
   classroomStudents.update(dt, clock.elapsedTime);
